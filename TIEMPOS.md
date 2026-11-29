@@ -4,3 +4,5 @@
 |---|---|---|---|
 | 1 | Correo al profesor, repo, README, proyecto Vite y borrador de eventos | 2h | 1h |
 | 2 | Pieza con login de datos fijos, tests y publicación en Pages | 2h | 2h |
+| 3 | v0.2.3: accesibilidad del login y registro; botón de cerrar sesión rojo | 2h | 2h |
+| 4 | v0.2.4-v0.2.10: rediseño, accesibilidad, proveedores simulados, recuperación de contraseña y estilo común del campus | 4h | 5h |
