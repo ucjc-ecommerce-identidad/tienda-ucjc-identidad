@@ -70,3 +70,23 @@ npm test
 ```
 
 Comprueban el custom element, el `export default`, el evento `@1`, login correcto e incorrecto, registro y email repetido.
+
+`src/contratos.test.js` revisa, sin red, las reglas comunes: solo eventos firmados, sin oyentes olvidados, sin `!important`, colores solo como reserva de `var(--ucjc-*)` (salvo los logos de los proveedores) y versión del campus.
+
+### Antes de hacer commit
+
+La primera vez, después de `npm ci`, hay que descargar el navegador de pruebas:
+
+```bash
+npx playwright install --only-shell chromium
+```
+
+Y antes de cada commit:
+
+```bash
+npm run verificar
+```
+
+Ejecuta los tests anteriores, el build y los tests de integración (`npm run test:integracion`, alrededor de 1 minuto y con Internet). Estos abren la tienda real con nuestro `dist/remote.js` en lugar de Identidad A y lo prueban con todas las combinaciones de Descubrimiento, Compra y Datos del manifest. No publican nada.
+
+Si falla una sola variante, puede que haya cambiado la pieza de otro equipo: comprobad si también falla en la tienda sin nuestros cambios.
