@@ -71,13 +71,11 @@ describe('presentacion-campus@1', () => {
     expect(fuera).not.toMatch(/\b(?:rgb|hsl)a?\(/i);
   });
 
-  // Excepción conocida: los logos de los proveedores llevan los colores de su marca. No añadir más.
-  it('fuera del CSS, los únicos colores a mano son los 8 de los logos', () => {
+  // Sin excepciones: los logos pintan con currentColor (antes llevaban los 8 colores de marca a mano).
+  it('fuera del CSS no hay ningún color escrito a mano', () => {
     const colores = fuentes.filter(({ nombre }) => nombre !== 'estilos.js')
       .flatMap(({ nombre, texto }) => (sinReservas(texto).match(HEX) ?? []).map((color) => `${nombre} ${color}`));
-    expect(colores.sort()).toEqual([
-      '#00A4EF', '#34A853', '#4285F4', '#7FBA00', '#EA4335', '#F25022', '#FBBC05', '#FFB900',
-    ].map((color) => `proveedores.js ${color}`));
+    expect(colores).toEqual([]);
   });
 
   it('comprueba que la versión del campus es "1"', () => {
