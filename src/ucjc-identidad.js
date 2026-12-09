@@ -7,7 +7,8 @@
 //   Al cambiar de vista marca la dirección de la transición (data-anim): «adelante», «atras», «sesion» o «inicio».
 // Qué no hace: no valida (validador.js), no escribe HTML de vistas (vistas.js), no decide ARIA (accesibilidad.js),
 //   no mueve el foco por su cuenta (foco.js) y no construye el detail del evento (eventos.js).
-// Qué toca: solo su Shadow DOM y, a través de eventos.js, el evento sesion-cambiada@1 en window.
+// Qué toca: solo su Shadow DOM, el atributo data-densidad de su propio elemento y, a través de eventos.js, los eventos
+//   sesion-cambiada@1 y preferencias-cambiadas@1 en window. Las preferencias se guardan con preferencias.js.
 
 import { css } from './estilos.js';
 import {
@@ -19,7 +20,8 @@ import { validarLogin, validarRegistro, validarEmail, validarClaveNueva } from '
 import { buscar, existe, registrar, cuentasDemo, entrarOCrear, cambiarPassword, DEMO } from './cuentas.js';
 import { anunciar } from './accesibilidad.js';
 import { enfocarCampo, enfocarTitulo, enfocarSelector } from './foco.js';
-import { emitirSesion } from './eventos.js';
+import { emitirSesion, emitirPreferencias } from './eventos.js';
+import { leerPreferencias, guardarPreferencias, normalizar, IDIOMAS, DENSIDADES } from './preferencias.js';
 
 class UcjcIdentidad extends HTMLElement {
   #usuario = null;
@@ -32,6 +34,7 @@ class UcjcIdentidad extends HTMLElement {
   #recEmail = ''; // email de la recuperación de contraseña en curso
   #exito = ''; // aviso de «contraseña cambiada» para la próxima vez que se pinte el login (se muestra una vez)
   #desde = null; // hora de inicio de la sesión (solo para mostrarla; no sale en el evento)
+  #prefs = leerPreferencias(); // idioma y densidad elegidos (guardados en el navegador)
 
   connectedCallback() {
     // Contrato presentacion-campus@1: el shell deja window.ucjcCampus. Si no está (demo, tests), la pieza sigue con los valores de reserva.
@@ -49,8 +52,10 @@ class UcjcIdentidad extends HTMLElement {
         this.#cancelar();
       });
     }
+    this.dataset.densidad = this.#prefs.densidad;
     this.#pintar(null, 'inicio');
     emitirSesion(this.#usuario);
+    emitirPreferencias(this.#prefs); // para quien llegue tarde: siempre el estado actual
   }
 
   // Profundidad de cada vista: ir a una más profunda desliza «adelante»; volver, «atras».
@@ -74,7 +79,7 @@ class UcjcIdentidad extends HTMLElement {
     const exito = this.#exito;
     this.#exito = '';
 
-    if (this.#usuario) raiz.innerHTML = vistaSesion(this.#usuario, this.#desde ?? new Date());
+    if (this.#usuario) raiz.innerHTML = vistaSesion(this.#usuario, this.#desde ?? new Date(), this.#prefs);
     else {
       const p = proveedor(this.#prov);
       const vistas = {
@@ -145,6 +150,8 @@ class UcjcIdentidad extends HTMLElement {
         envio();
       };
     }
+    // Preferencias: no repinta (el foco se queda en el desplegable); guarda, aplica, anuncia y emite.
+    raiz.querySelectorAll('[data-pref]').forEach((sel) => (sel.onchange = () => this.#cambiarPreferencia(sel.dataset.pref, sel.value)));
     en('demo', () => this.#abrirSesion(buscar(DEMO.email, DEMO.password)));
     en('ir-registro', () => this.#irA('registro'));
     en('ir-login', () => this.#irA('login'));
@@ -265,6 +272,16 @@ class UcjcIdentidad extends HTMLElement {
     this.#pintar('titulo', 'atras');
     anunciar(this.shadowRoot, 'Sesión cerrada.');
     emitirSesion(null);
+  }
+
+  #cambiarPreferencia(campo, valor) {
+    const nuevas = normalizar({ ...this.#prefs, [campo]: valor });
+    if (nuevas.idioma === this.#prefs.idioma && nuevas.densidad === this.#prefs.densidad) return;
+    this.#prefs = nuevas;
+    guardarPreferencias(nuevas);
+    this.dataset.densidad = nuevas.densidad;
+    anunciar(this.shadowRoot, campo === 'idioma' ? `Idioma: ${IDIOMAS[nuevas.idioma]}.` : `Densidad: ${DENSIDADES[nuevas.densidad]}.`);
+    emitirPreferencias(nuevas);
   }
 
   // Entre «entrar» y «crear cuenta» el email ya escrito pasa de una vista a la otra (WCAG 3.3.7).

@@ -158,13 +158,25 @@ background:linear-gradient(135deg,color-mix(in srgb,var(--fondo) 80%,var(--blanc
 .datos dt{display:flex;align-items:center;gap:.5rem;font-size:.82rem}
 .datos dt svg{flex:none;width:1.05rem;height:1.05rem;color:var(--foco)}
 .datos dd{margin:0;min-width:0;text-align:right;font-weight:600;font-size:.9rem;overflow-wrap:anywhere}
+.prefs{padding-top:.2rem}
+.prefs h3{margin:.65rem 0 .1rem;font-size:.82rem;font-weight:650;letter-spacing:.02em}
+.prefs .fila{padding:.45rem 0}
+.prefs label{margin:0;font-size:.82rem}
+select{min-width:8.5rem;height:var(--alto);padding:0 .75rem;font:inherit;font-size:max(16px,1rem);color:var(--tinta);background:var(--blanco);
+border:1px solid var(--borde-campo);border-radius:var(--radio);box-shadow:0 1px 2px color-mix(in srgb,var(--sombra) 8%,transparent);transition:box-shadow .2s,border-color .2s}
+select:hover{border-color:color-mix(in srgb,var(--borde-campo) 70%,var(--fondo))}
+select:focus{outline:2px solid var(--foco);outline-offset:2px;border-color:color-mix(in srgb,var(--fondo) 50%,var(--blanco));box-shadow:0 0 0 6px var(--halo)}
+:host([data-densidad="compacta"]){--esp:calc(var(--ucjc-space,.75rem)*.6);--esp-lg:calc(var(--ucjc-space-lg,1.25rem)*.6)}
+:host([data-densidad="compacta"]) .fila{padding:.4rem 0}
+:host([data-densidad="compacta"]) .perfil{padding:.9rem 1rem .8rem}
+:host([data-densidad="compacta"]) .datos{margin-bottom:1rem}
 code{display:inline-block;padding:.05rem .45rem;border-radius:5px;background:color-mix(in srgb,var(--blanco) 16%,transparent);font-family:inherit;font-size:.8rem;line-height:1.6}
 .danger{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;width:100%;min-height:var(--alto);border-radius:var(--radio);font-weight:600;color:var(--blanco);
 background:color-mix(in srgb,var(--tinte) 22%,transparent);border:1px solid color-mix(in srgb,var(--blanco) 85%,transparent);transition:transform .35s var(--muelle),box-shadow .3s,background-color .25s,border-color .25s}
 .danger:hover{background:var(--rojo-fondo);border-color:var(--rojo-claro2);transform:translateY(-2px);box-shadow:0 12px 20px -14px color-mix(in srgb,var(--sombra) 80%,transparent)}
 .danger:active{transform:scale(.98);background:color-mix(in srgb,var(--rojo-fondo) 80%,var(--sombra));transition-duration:.08s}
 .danger svg{width:1rem;height:1rem}
-@container pieza (max-width:23.99rem){.fila{grid-template-columns:1fr}.datos dd{text-align:left}}
+@container pieza (max-width:23.99rem){.fila{grid-template-columns:1fr}.datos dd{text-align:left}.prefs select{width:100%}}
 
 .tarjeta:has(.error){padding-top:1.6rem;padding-bottom:1.35rem}
 .tarjeta:has(.error) .logo{margin-bottom:.9rem}

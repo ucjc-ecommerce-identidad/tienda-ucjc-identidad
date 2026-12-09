@@ -7,6 +7,7 @@
 
 import { atributosCampo, idAyuda } from './accesibilidad.js';
 import { PROVEEDORES } from './proveedores.js';
+import { IDIOMAS, DENSIDADES, POR_DEFECTO } from './preferencias.js';
 
 // Escapa texto antes de meterlo en innerHTML (el nombre y el email los escribe la persona).
 export const esc = (t) =>
@@ -202,7 +203,13 @@ export function vistaClaveNueva({ errores, resumen }) {
 // `desde` es solo para mostrar la hora de inicio; no sale en el evento.
 const hora = (d) => d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
-export function vistaSesion(usuario, desde = new Date()) {
+// Selector de una preferencia: la etiqueta y el desplegable van unidos por for/id (accesible con teclado y lector).
+const selectorPref = (campo, etiqueta, opciones, actual) => `
+  <div class="fila"><label for="pref-${campo}">${etiqueta}</label>
+    <select id="pref-${campo}" data-pref="${campo}">${Object.entries(opciones)
+      .map(([valor, texto]) => `<option value="${valor}"${valor === actual ? ' selected' : ''}>${texto}</option>`).join('')}</select></div>`;
+
+export function vistaSesion(usuario, desde = new Date(), prefs = POR_DEFECTO) {
   const fila = (icono, etiqueta, valor) => `<div class="fila"><dt>${icono}${etiqueta}</dt><dd>${valor}</dd></div>`;
   return `
     <section class="tarjeta" aria-labelledby="titulo-sesion">
@@ -217,6 +224,11 @@ export function vistaSesion(usuario, desde = new Date()) {
         ${fila(ICONO_ID, 'ID de usuario', `<code>${esc(usuario.id)}</code>`)}
         ${fila(ICONO_RELOJ, 'Inicio de sesión', `<time datetime="${desde.toISOString()}">${hora(desde)}</time>`)}
       </dl>
+      <section class="datos prefs" aria-labelledby="titulo-prefs">
+        <h3 id="titulo-prefs">Preferencias</h3>
+        ${selectorPref('idioma', 'Idioma', IDIOMAS, prefs.idioma)}
+        ${selectorPref('densidad', 'Densidad', DENSIDADES, prefs.densidad)}
+      </section>
       <div class="acciones">
         <button type="button" data-a="out" class="danger">${ICONO_SALIR}Cerrar sesión</button>
       </div>

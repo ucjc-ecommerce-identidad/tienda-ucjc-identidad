@@ -7,6 +7,12 @@
   </head>
   <body>
     <ucjc-identidad></ucjc-identidad>
+    <!-- Solo para desarrollo (npm run dev): imita al shell y escribe en la consola cada evento ucjc: como [evento ucjc]. -->
+    <script>
+      for (const nombre of ['ucjc:identidad:sesion-cambiada@1', 'ucjc:identidad:preferencias-cambiadas@1']) {
+        window.addEventListener(nombre, (e) => console.log('[evento ucjc]', e.type, e.detail));
+      }
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
