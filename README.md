@@ -4,7 +4,7 @@ Pieza de Identidad de la Tienda UCJC (proyecto de micro-frontends). Se encarga d
 
 Custom element: `<ucjc-identidad>`
 
-**Versión actual: `0.3.0`** (publicada en Pages como `v0.3.0`).
+**Versión actual: `0.3.1`** (publicada en Pages como `v0.3.1`). La 0.3.1 solo cambia el aspecto del bloque «Preferencias» del perfil; emite y escucha lo mismo que la 0.3.0.
 
 ## Qué hace esta versión
 
