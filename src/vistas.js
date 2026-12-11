@@ -28,6 +28,11 @@ const ICONO_CARRITO = svg('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="2
 const ICONO_TARJETA = svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>');
 const ICONO_CAJA = svg('<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>');
 const ICONO_ETIQUETA = svg('<path d="M3 12V4h8l9 9-8 8-9-9z"/><circle cx="7.5" cy="8.5" r="1"/>');
+// Preferencias: idioma (globo), densidad (líneas), cabecera (controles deslizantes) y la flecha del desplegable.
+const ICONO_IDIOMA = svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9"/>');
+const ICONO_DENSIDAD = svg('<path d="M4 6h16M4 12h16M4 18h16"/>');
+const ICONO_AJUSTES = svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>');
+const ICONO_DESPLEGAR = svg('<path d="M7 10l5 5 5-5"/>', 'desplegar');
 const ICONO_SALIR = svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>');
 const ICONO_OJO =
   svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 'visto') +
@@ -232,10 +237,14 @@ export function vistaClaveNueva({ errores, resumen }) {
 const hora = (d) => d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
 // Selector de una preferencia: la etiqueta y el desplegable van unidos por for/id (accesible con teclado y lector).
-const selectorPref = (campo, etiqueta, opciones, actual) => `
-  <div class="fila"><label for="pref-${campo}">${etiqueta}</label>
-    <select id="pref-${campo}" data-pref="${campo}">${Object.entries(opciones)
-      .map(([valor, texto]) => `<option value="${valor}"${valor === actual ? ' selected' : ''}>${texto}</option>`).join('')}</select></div>`;
+// El desplegable sigue siendo un <select> nativo (teclado, lector y la lista del sistema); la flecha es un dibujo detrás
+// de él, dentro de .selector, para que tenga el mismo aspecto de cristal que el resto de la tarjeta.
+// Cada idioma se escribe en su propia lengua («Español», «English») y lleva su lang, para que un lector de pantalla lo
+// pronuncie bien (WCAG 3.1.2) y quien no lea español encuentre el suyo.
+const selectorPref = (campo, icono, etiqueta, opciones, actual) => `
+  <div class="fila pref"><label for="pref-${campo}">${icono}${etiqueta}</label>
+    <span class="selector"><select id="pref-${campo}" data-pref="${campo}">${Object.entries(opciones)
+      .map(([valor, texto]) => `<option value="${valor}"${campo === 'idioma' ? ` lang="${valor}"` : ''}${valor === actual ? ' selected' : ''}>${texto}</option>`).join('')}</select>${ICONO_DESPLEGAR}</span></div>`;
 
 export function vistaSesion(usuario, desde = new Date(), prefs = POR_DEFECTO, contexto = { carrito: { totalLineas: 0 }, pago: null, pedidos: null, visto: null }) {
   const fila = (icono, etiqueta, valor) => `<div class="fila"><dt>${icono}${etiqueta}</dt><dd>${valor}</dd></div>`;
@@ -254,9 +263,9 @@ export function vistaSesion(usuario, desde = new Date(), prefs = POR_DEFECTO, co
         ${filasContexto(contexto)}
       </dl>
       <section class="datos prefs" aria-labelledby="titulo-prefs">
-        <h3 id="titulo-prefs">Preferencias</h3>
-        ${selectorPref('idioma', 'Idioma', IDIOMAS, prefs.idioma)}
-        ${selectorPref('densidad', 'Densidad', DENSIDADES, prefs.densidad)}
+        <h3 id="titulo-prefs">${ICONO_AJUSTES}Preferencias</h3>
+        ${selectorPref('idioma', ICONO_IDIOMA, 'Idioma', IDIOMAS, prefs.idioma)}
+        ${selectorPref('densidad', ICONO_DENSIDAD, 'Densidad', DENSIDADES, prefs.densidad)}
       </section>
       <div class="acciones">
         <button type="button" data-a="out" class="danger">${ICONO_SALIR}Cerrar sesión</button>
