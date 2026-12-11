@@ -23,6 +23,10 @@
 //   - El botón principal es marino (#0b2a5c): su texto blanco 14:1. Su silueta contra el cristal ronda 2,5:1;
 //     WCAG no exige borde en un botón que se identifica por su texto.
 // Objetivos táctiles: campos y botones de 44 px de alto; los enlaces amplían su zona de toque a 44 px sin moverse.
+// Preferencias: los desplegables son <select> nativos con aspecto de cristal (mismo velo y borde blanco 85 % que
+//   «Entrar con la cuenta demo» y «Cerrar sesión»), del mismo ancho y alineados a la derecha, como los valores de la
+//   lista de datos de arriba. La lista que se abre es la del sistema: sus opciones van en tinta sobre blanco para que se
+//   lean en cualquier navegador. En colores forzados vuelve la flecha nativa.
 // Movimiento: con prefers-reduced-motion no se desplaza nada (solo cambian colores).
 // Al cambiar de vista el contenido cambia directamente (sin fundidos); solo al entrar en la cuenta sube el perfil.
 // El panel tiene la MISMA altura en todas las vistas, también con errores (al aparecer un error la tarjeta compacta sus
@@ -158,25 +162,36 @@ background:linear-gradient(135deg,color-mix(in srgb,var(--fondo) 80%,var(--blanc
 .datos dt{display:flex;align-items:center;gap:.5rem;font-size:.82rem}
 .datos dt svg{flex:none;width:1.05rem;height:1.05rem;color:var(--foco)}
 .datos dd{margin:0;min-width:0;text-align:right;font-weight:600;font-size:.9rem;overflow-wrap:anywhere}
-.prefs{padding-top:.2rem}
-.prefs h3{margin:.65rem 0 .1rem;font-size:.82rem;font-weight:650;letter-spacing:.02em}
-.prefs .fila{padding:.45rem 0}
-.prefs label{margin:0;font-size:.82rem}
-select{min-width:8.5rem;height:var(--alto);padding:0 .75rem;font:inherit;font-size:max(16px,1rem);color:var(--tinta);background:var(--blanco);
-border:1px solid var(--borde-campo);border-radius:var(--radio);box-shadow:0 1px 2px color-mix(in srgb,var(--sombra) 8%,transparent);transition:box-shadow .2s,border-color .2s}
-select:hover{border-color:color-mix(in srgb,var(--borde-campo) 70%,var(--fondo))}
-select:focus{outline:2px solid var(--foco);outline-offset:2px;border-color:color-mix(in srgb,var(--fondo) 50%,var(--blanco));box-shadow:0 0 0 6px var(--halo)}
+.prefs{padding-top:.85rem;padding-bottom:.3rem}
+.prefs h3{display:flex;align-items:center;gap:.5rem;margin:0 0 .3rem;font-size:.9rem;font-weight:650;letter-spacing:.01em;line-height:1.3}
+.prefs h3 svg,.prefs label svg{flex:none;width:1.05rem;height:1.05rem;color:var(--foco)}
+.prefs .fila{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem .75rem;padding:.6rem 0}
+.prefs label{display:flex;align-items:center;gap:.5rem;margin:0;font-size:.82rem;line-height:1.3}
+.selector{flex:0 0 8.75rem;position:relative;isolation:isolate;display:grid;border-radius:var(--radio);
+background:color-mix(in srgb,var(--tinte) 22%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--blanco) 14%,transparent);transition:background-color .25s}
+.selector>*{grid-area:1/1}
+.selector:hover{background:color-mix(in srgb,var(--tinte) 36%,transparent)}
+.desplegar{z-index:-1;align-self:center;justify-self:end;width:1.1rem;height:1.1rem;margin-right:.7rem}
+select{width:100%;height:var(--alto);margin:0;padding:0 2.3rem 0 .85rem;font:inherit;font-size:max(16px,1rem);font-weight:600;color:var(--blanco);
+background:transparent;-webkit-appearance:none;appearance:none;border:1px solid color-mix(in srgb,var(--blanco) 85%,transparent);border-radius:var(--radio);
+transition:border-color .2s,box-shadow .2s}
+select:hover{border-color:var(--blanco)}
+select:focus{outline:2px solid var(--foco);outline-offset:3px;box-shadow:0 0 0 6px var(--halo)}
+option{color:var(--tinta);background:var(--blanco)}
 :host([data-densidad="compacta"]){--esp:calc(var(--ucjc-space,.75rem)*.6);--esp-lg:calc(var(--ucjc-space-lg,1.25rem)*.6)}
 :host([data-densidad="compacta"]) .fila{padding:.4rem 0}
 :host([data-densidad="compacta"]) .perfil{padding:.9rem 1rem .8rem}
 :host([data-densidad="compacta"]) .datos{margin-bottom:1rem}
+:host([data-densidad="compacta"]) select{height:2.4rem}
+:host([data-densidad="compacta"]) .prefs{padding-top:.6rem}
 code{display:inline-block;padding:.05rem .45rem;border-radius:5px;background:color-mix(in srgb,var(--blanco) 16%,transparent);font-family:inherit;font-size:.8rem;line-height:1.6}
 .danger{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;width:100%;min-height:var(--alto);border-radius:var(--radio);font-weight:600;color:var(--blanco);
 background:color-mix(in srgb,var(--tinte) 22%,transparent);border:1px solid color-mix(in srgb,var(--blanco) 85%,transparent);transition:transform .35s var(--muelle),box-shadow .3s,background-color .25s,border-color .25s}
 .danger:hover{background:var(--rojo-fondo);border-color:var(--rojo-claro2);transform:translateY(-2px);box-shadow:0 12px 20px -14px color-mix(in srgb,var(--sombra) 80%,transparent)}
 .danger:active{transform:scale(.98);background:color-mix(in srgb,var(--rojo-fondo) 80%,var(--sombra));transition-duration:.08s}
 .danger svg{width:1rem;height:1rem}
-@container pieza (max-width:23.99rem){.fila{grid-template-columns:1fr}.datos dd{text-align:left}.prefs select{width:100%}}
+@container pieza (max-width:23.99rem){.fila{grid-template-columns:1fr}.datos dd{text-align:left}}
+@container pieza (max-width:19rem){.selector{flex-basis:100%}}
 
 .tarjeta:has(.error){padding-top:1.6rem;padding-bottom:1.35rem}
 .tarjeta:has(.error) .logo{margin-bottom:.9rem}
@@ -213,6 +228,7 @@ background:color-mix(in srgb,var(--tinte) 22%,transparent);border:1px solid colo
 input[aria-invalid="true"]{animation:alerta .7s ease-out 1}}
 @media (prefers-reduced-motion:reduce){:host :is(*,*::before,*::after){transition:none;animation:none}
 :host :is(.btn,.btn-sec,.prov,.cuenta,.danger,.enlace,.ojo):is(:hover,:active),:host .prov:hover svg,:host .btn:active .flecha{transform:none}}
-@media (forced-colors:active){.tarjeta,.estado,.aviso,.perfil{border:1px solid CanvasText}:focus-visible{outline-color:Highlight}}
+@media (forced-colors:active){.tarjeta,.estado,.aviso,.perfil{border:1px solid CanvasText}:focus-visible{outline-color:Highlight}
+select{appearance:auto}.desplegar{display:none}}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 `;
