@@ -9,6 +9,8 @@ const EVT = 'ucjc:identidad:sesion-cambiada@1';
 const EVT_PREF = 'ucjc:identidad:preferencias-cambiadas@1';
 const EVT_CARRITO = 'ucjc:compra:carrito-cambiado@1';
 const EVT_CHECKOUT = 'ucjc:compra:checkout-iniciado@1';
+const EVT_PEDIDOS = 'ucjc:datos:lista-pedidos-cambiada@1';
+const EVT_SELECCION = 'ucjc:descubrimiento:seleccion-cambiada@1';
 const HEX = /#[0-9a-f]{3,8}\b/gi;
 const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 // Quita cada var(--ucjc-…, reserva) entero, con sus paréntesis anidados: ahí sí puede haber un color a mano.
@@ -37,7 +39,7 @@ afterEach(() => {
 describe('eventos', () => {
   it('el código solo nombra eventos firmados: los que emite Identidad y los que escucha', () => {
     const nombres = fuentes.flatMap(({ texto }) => texto.match(/ucjc:[\w-]+:[\w-]+(?:@\d+|:v\d+)?/g) ?? []);
-    expect([...new Set(nombres)].sort()).toEqual([EVT, EVT_PREF, EVT_CARRITO, EVT_CHECKOUT].sort());
+    expect([...new Set(nombres)].sort()).toEqual([EVT, EVT_PREF, EVT_CARRITO, EVT_CHECKOUT, EVT_PEDIDOS, EVT_SELECCION].sort());
   });
 
   it('cargar, entrar y salir solo emite eventos firmados: sesión (una vez por cambio) y preferencias (al cargar)', () => {

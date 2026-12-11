@@ -7,6 +7,8 @@ import { carritoValido, checkoutValido } from './entrantes.js';
 
 const CARRITO = 'ucjc:compra:carrito-cambiado@1';
 const CHECKOUT = 'ucjc:compra:checkout-iniciado@1';
+const PEDIDOS = 'ucjc:datos:lista-pedidos-cambiada@1';
+const SELECCION = 'ucjc:descubrimiento:seleccion-cambiada@1';
 const linea = { productoId: 'prod-101', nombre: 'Camiseta UCJC', precio: 19.99, cantidad: 2 };
 const carrito = (totalLineas = 2, lineas = totalLineas ? [linea] : []) => ({ lineas, totalLineas, momento: '2026-12-09T16:00:00+01:00' });
 const checkout = (extra = {}) => ({ totalLineas: 2, totalImporte: 39.98, moneda: 'EUR', momento: '2026-12-09T16:30:00+01:00', ...extra });
@@ -215,9 +217,9 @@ describe('dejar de escuchar', () => {
     const escuchar = vi.fn(() => quitar);
     window.ucjcCampus = { version: '1', escuchar };
     const el = montar();
-    expect(escuchar.mock.calls.map(([n]) => n).sort()).toEqual([CARRITO, CHECKOUT].sort());
+    expect(escuchar.mock.calls.map(([n]) => n).sort()).toEqual([CARRITO, CHECKOUT, PEDIDOS, SELECCION].sort());
     el.remove();
-    expect(quitar).toHaveBeenCalledTimes(2);
+    expect(quitar).toHaveBeenCalledTimes(4);
     delete window.ucjcCampus;
   });
 });

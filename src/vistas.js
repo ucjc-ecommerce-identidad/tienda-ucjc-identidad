@@ -26,6 +26,8 @@ const ICONO_ID = svg('<rect x="3" y="5" width="18" height="14" rx="2"/><circle c
 const ICONO_RELOJ = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
 const ICONO_CARRITO = svg('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.4 11h10.2L20 7H6"/>');
 const ICONO_TARJETA = svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>');
+const ICONO_CAJA = svg('<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>');
+const ICONO_ETIQUETA = svg('<path d="M3 12V4h8l9 9-8 8-9-9z"/><circle cx="7.5" cy="8.5" r="1"/>');
 const ICONO_SALIR = svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>');
 const ICONO_OJO =
   svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 'visto') +
@@ -103,10 +105,12 @@ export function textoContexto({ carrito, pago }) {
 }
 export const avisoContexto = (t) => `<p class="aviso" data-ctx>${ICONO_INFO}<span>${esc(t)}</span></p>`;
 
-// Filas del perfil con el carrito y el pago en curso. data-ctx permite cambiarlas sin repintar la tarjeta.
-export function filasContexto({ carrito, pago }) {
+// Filas del perfil con lo que dicen las otras piezas: pedidos, último visto, carrito y pago en curso. data-ctx permite cambiarlas sin repintar la tarjeta.
+export function filasContexto({ carrito, pago, pedidos = null, visto = null }) {
   const fila = (icono, etiqueta, valor) => `<div class="fila" data-ctx><dt>${icono}${etiqueta}</dt><dd>${valor}</dd></div>`;
-  return (carrito.totalLineas > 0 ? fila(ICONO_CARRITO, 'Carrito', unidades(carrito.totalLineas)) : '')
+  return (pedidos ? fila(ICONO_CAJA, 'Pedidos', `${pedidos.totalPedidos} ${pedidos.totalPedidos === 1 ? 'pedido' : 'pedidos'}`) : '')
+    + (visto ? fila(ICONO_ETIQUETA, 'Último visto', esc(visto.nombre)) : '')
+    + (carrito.totalLineas > 0 ? fila(ICONO_CARRITO, 'Carrito', unidades(carrito.totalLineas)) : '')
     + (pago ? fila(ICONO_TARJETA, 'Pago en curso', resumenPago(pago)) : '');
 }
 
@@ -233,7 +237,7 @@ const selectorPref = (campo, etiqueta, opciones, actual) => `
     <select id="pref-${campo}" data-pref="${campo}">${Object.entries(opciones)
       .map(([valor, texto]) => `<option value="${valor}"${valor === actual ? ' selected' : ''}>${texto}</option>`).join('')}</select></div>`;
 
-export function vistaSesion(usuario, desde = new Date(), prefs = POR_DEFECTO, contexto = { carrito: { totalLineas: 0 }, pago: null }) {
+export function vistaSesion(usuario, desde = new Date(), prefs = POR_DEFECTO, contexto = { carrito: { totalLineas: 0 }, pago: null, pedidos: null, visto: null }) {
   const fila = (icono, etiqueta, valor) => `<div class="fila"><dt>${icono}${etiqueta}</dt><dd>${valor}</dd></div>`;
   return `
     <section class="tarjeta" aria-labelledby="titulo-sesion">

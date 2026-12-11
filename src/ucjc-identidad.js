@@ -7,7 +7,7 @@
 //   Al cambiar de vista marca la dirección de la transición (data-anim): «adelante», «atras», «sesion» o «inicio».
 // Qué no hace: no valida (validador.js), no escribe HTML de vistas (vistas.js), no decide ARIA (accesibilidad.js),
 //   no mueve el foco por su cuenta (foco.js) y no construye el detail del evento (eventos.js).
-// Escucha carrito-cambiado@1 y checkout-iniciado@1 (entrantes.js) y los quita al desmontarse.
+// Escucha carrito-cambiado@1, checkout-iniciado@1, lista-pedidos-cambiada@1 y seleccion-cambiada@1 (entrantes.js) y los quita al desmontarse.
 // Qué toca: solo su Shadow DOM, el atributo data-densidad de su propio elemento y, a través de eventos.js, los eventos
 //   sesion-cambiada@1 y preferencias-cambiadas@1 en window. Las preferencias se guardan con preferencias.js.
 
@@ -22,7 +22,9 @@ import { buscar, existe, registrar, cuentasDemo, entrarOCrear, cambiarPassword, 
 import { anunciar } from './accesibilidad.js';
 import { enfocarCampo, enfocarTitulo, enfocarSelector } from './foco.js';
 import { emitirSesion, emitirPreferencias } from './eventos.js';
-import { EVT_CARRITO, EVT_CHECKOUT, carritoValido, checkoutValido } from './entrantes.js';
+import {
+  EVT_CARRITO, EVT_CHECKOUT, EVT_PEDIDOS, EVT_SELECCION, carritoValido, checkoutValido, pedidosValido, seleccionValida,
+} from './entrantes.js';
 import { leerPreferencias, guardarPreferencias, normalizar, IDIOMAS, DENSIDADES } from './preferencias.js';
 
 class UcjcIdentidad extends HTMLElement {
@@ -39,6 +41,8 @@ class UcjcIdentidad extends HTMLElement {
   #prefs = leerPreferencias(); // idioma y densidad elegidos (guardados en el navegador)
   #carrito = { totalLineas: 0 }; // último carrito-cambiado@1 recibido (solo el total)
   #pago = null; // último checkout-iniciado@1 recibido ({ totalLineas, totalImporte, moneda }); null si no hay pago en curso
+  #pedidos = null; // último lista-pedidos-cambiada@1 recibido ({ usuarioId, totalPedidos }); solo se muestra si es de quien tiene la sesión
+  #visto = null; // último producto abierto en una ficha ({ productoId, nombre }); cerrar la ficha no lo borra
   #quitar = []; // funciones que dejan de escuchar (se llaman al desmontar la pieza)
 
   connectedCallback() {
@@ -82,6 +86,8 @@ class UcjcIdentidad extends HTMLElement {
     this.#quitar = [
       poner(EVT_CARRITO, (e) => this.#alCarrito(e.detail)),
       poner(EVT_CHECKOUT, (e) => this.#alCheckout(e.detail)),
+      poner(EVT_PEDIDOS, (e) => this.#alPedidos(e.detail)),
+      poner(EVT_SELECCION, (e) => this.#alSeleccion(e.detail)),
     ];
   }
 
@@ -110,8 +116,26 @@ class UcjcIdentidad extends HTMLElement {
     anunciar(this.shadowRoot, 'Para completar tu pedido, inicia sesión.');
   }
 
+  // lista-pedidos-cambiada@1: «N pedidos» en el perfil, solo si la lista es de la persona que tiene la sesión.
+  #alPedidos(detail) {
+    const pedidos = pedidosValido(detail);
+    if (!pedidos) return;
+    this.#pedidos = pedidos;
+    this.#refrescarContexto();
+  }
+
+  // seleccion-cambiada@1: guarda el producto como «último visto». Con la ficha cerrada (productoId null) no borra nada.
+  #alSeleccion(detail) {
+    const seleccion = seleccionValida(detail);
+    if (!seleccion || seleccion.productoId === null) return;
+    this.#visto = seleccion;
+    this.#refrescarContexto();
+  }
+
   #contexto() {
-    return { carrito: this.#carrito, pago: this.#pago };
+    const pedidos = this.#pedidos;
+    const suyos = pedidos && this.#usuario && pedidos.usuarioId === this.#usuario.id && pedidos.totalPedidos > 0 ? pedidos : null;
+    return { carrito: this.#carrito, pago: this.#pago, pedidos: suyos, visto: this.#visto };
   }
 
   // Pone al día el aviso del login o las filas del perfil SIN repintar la tarjeta: no se pierde lo escrito ni el foco.
@@ -341,7 +365,9 @@ class UcjcIdentidad extends HTMLElement {
   #cerrarSesion() {
     this.#usuario = null;
     this.#desde = null;
-    this.#pago = null; // el pago en curso era de la persona que sale
+    this.#pago = null; // el pago, los pedidos y lo último visto eran de la persona que sale
+    this.#pedidos = null;
+    this.#visto = null;
     this.#vista = 'login';
     this.#limpiarErrores();
     this.#pintar('titulo', 'atras');
