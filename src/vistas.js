@@ -24,6 +24,8 @@ const ICONO_OK = svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16
 const ICONO_SOBRE = svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>');
 const ICONO_ID = svg('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h4"/>');
 const ICONO_RELOJ = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
+const ICONO_CARRITO = svg('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.4 11h10.2L20 7H6"/>');
+const ICONO_TARJETA = svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>');
 const ICONO_SALIR = svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>');
 const ICONO_OJO =
   svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 'visto') +
@@ -87,11 +89,33 @@ const filaProveedores = (etiqueta) => `
 const volver = (texto = 'Volver a iniciar sesión') =>
   `<p class="pie"><button type="button" data-a="cancelar" class="enlace">${texto}</button></p>`;
 
-export function vistaLogin({ valores, errores, resumen, exito }) {
+// Lo que Identidad sabe de las otras piezas (carrito y pago en curso). Se muestra, no se guarda ni se reenvía.
+const unidades = (n) => `${n} ${n === 1 ? 'unidad' : 'unidades'}`;
+const importe = (p) => `${new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(p.totalImporte)} ${p.moneda}`;
+
+export const resumenPago = (p) => `${p.totalLineas} uds · ${importe(p)}`;
+
+// Aviso del login: el pago en curso manda sobre el carrito. Sin nada que decir, devuelve ''.
+export function textoContexto({ carrito, pago }) {
+  if (pago) return `Para completar tu pedido (${unidades(pago.totalLineas)} · ${importe(pago)}) inicia sesión.`;
+  if (carrito.totalLineas > 0) return `Tienes ${unidades(carrito.totalLineas)} en el carrito: inicia sesión para comprar.`;
+  return '';
+}
+export const avisoContexto = (t) => `<p class="aviso" data-ctx>${ICONO_INFO}<span>${esc(t)}</span></p>`;
+
+// Filas del perfil con el carrito y el pago en curso. data-ctx permite cambiarlas sin repintar la tarjeta.
+export function filasContexto({ carrito, pago }) {
+  const fila = (icono, etiqueta, valor) => `<div class="fila" data-ctx><dt>${icono}${etiqueta}</dt><dd>${valor}</dd></div>`;
+  return (carrito.totalLineas > 0 ? fila(ICONO_CARRITO, 'Carrito', unidades(carrito.totalLineas)) : '')
+    + (pago ? fila(ICONO_TARJETA, 'Pago en curso', resumenPago(pago)) : '');
+}
+
+export function vistaLogin({ valores, errores, resumen, exito, contexto = '' }) {
   return `
     <form class="tarjeta" novalidate aria-labelledby="titulo-login">
       ${cabecera('titulo-login', 'Inicia sesión')}
       <p class="estado ko sr">Sin sesión</p>
+      ${contexto ? avisoContexto(contexto) : ''}
       ${exito ? aviso(esc(exito), ICONO_OK) : ''}
       ${resumenErrores(resumen)}
       ${campo('email', 'Email', { tipo: 'email', auto: 'username', entrada: 'email', valor: valores.email, errores, ejemplo: 'tu@alumno.ucjc.edu' })}
@@ -209,7 +233,7 @@ const selectorPref = (campo, etiqueta, opciones, actual) => `
     <select id="pref-${campo}" data-pref="${campo}">${Object.entries(opciones)
       .map(([valor, texto]) => `<option value="${valor}"${valor === actual ? ' selected' : ''}>${texto}</option>`).join('')}</select></div>`;
 
-export function vistaSesion(usuario, desde = new Date(), prefs = POR_DEFECTO) {
+export function vistaSesion(usuario, desde = new Date(), prefs = POR_DEFECTO, contexto = { carrito: { totalLineas: 0 }, pago: null }) {
   const fila = (icono, etiqueta, valor) => `<div class="fila"><dt>${icono}${etiqueta}</dt><dd>${valor}</dd></div>`;
   return `
     <section class="tarjeta" aria-labelledby="titulo-sesion">
@@ -223,6 +247,7 @@ export function vistaSesion(usuario, desde = new Date(), prefs = POR_DEFECTO) {
         ${fila(ICONO_SOBRE, 'Email', esc(usuario.email))}
         ${fila(ICONO_ID, 'ID de usuario', `<code>${esc(usuario.id)}</code>`)}
         ${fila(ICONO_RELOJ, 'Inicio de sesión', `<time datetime="${desde.toISOString()}">${hora(desde)}</time>`)}
+        ${filasContexto(contexto)}
       </dl>
       <section class="datos prefs" aria-labelledby="titulo-prefs">
         <h3 id="titulo-prefs">Preferencias</h3>
