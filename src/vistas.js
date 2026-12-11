@@ -7,6 +7,7 @@
 
 import { atributosCampo, idAyuda } from './accesibilidad.js';
 import { PROVEEDORES } from './proveedores.js';
+import { IDIOMAS, DENSIDADES, POR_DEFECTO } from './preferencias.js';
 
 // Escapa texto antes de meterlo en innerHTML (el nombre y el email los escribe la persona).
 export const esc = (t) =>
@@ -23,6 +24,10 @@ const ICONO_OK = svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16
 const ICONO_SOBRE = svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>');
 const ICONO_ID = svg('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h4"/>');
 const ICONO_RELOJ = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
+const ICONO_CARRITO = svg('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.4 11h10.2L20 7H6"/>');
+const ICONO_TARJETA = svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>');
+const ICONO_CAJA = svg('<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>');
+const ICONO_ETIQUETA = svg('<path d="M3 12V4h8l9 9-8 8-9-9z"/><circle cx="7.5" cy="8.5" r="1"/>');
 const ICONO_SALIR = svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>');
 const ICONO_OJO =
   svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 'visto') +
@@ -86,11 +91,35 @@ const filaProveedores = (etiqueta) => `
 const volver = (texto = 'Volver a iniciar sesión') =>
   `<p class="pie"><button type="button" data-a="cancelar" class="enlace">${texto}</button></p>`;
 
-export function vistaLogin({ valores, errores, resumen, exito }) {
+// Lo que Identidad sabe de las otras piezas (carrito y pago en curso). Se muestra, no se guarda ni se reenvía.
+const unidades = (n) => `${n} ${n === 1 ? 'unidad' : 'unidades'}`;
+const importe = (p) => `${new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(p.totalImporte)} ${p.moneda}`;
+
+export const resumenPago = (p) => `${p.totalLineas} uds · ${importe(p)}`;
+
+// Aviso del login: el pago en curso manda sobre el carrito. Sin nada que decir, devuelve ''.
+export function textoContexto({ carrito, pago }) {
+  if (pago) return `Para completar tu pedido (${unidades(pago.totalLineas)} · ${importe(pago)}) inicia sesión.`;
+  if (carrito.totalLineas > 0) return `Tienes ${unidades(carrito.totalLineas)} en el carrito: inicia sesión para comprar.`;
+  return '';
+}
+export const avisoContexto = (t) => `<p class="aviso" data-ctx>${ICONO_INFO}<span>${esc(t)}</span></p>`;
+
+// Filas del perfil con lo que dicen las otras piezas: pedidos, último visto, carrito y pago en curso. data-ctx permite cambiarlas sin repintar la tarjeta.
+export function filasContexto({ carrito, pago, pedidos = null, visto = null }) {
+  const fila = (icono, etiqueta, valor) => `<div class="fila" data-ctx><dt>${icono}${etiqueta}</dt><dd>${valor}</dd></div>`;
+  return (pedidos ? fila(ICONO_CAJA, 'Pedidos', `${pedidos.totalPedidos} ${pedidos.totalPedidos === 1 ? 'pedido' : 'pedidos'}`) : '')
+    + (visto ? fila(ICONO_ETIQUETA, 'Último visto', esc(visto.nombre)) : '')
+    + (carrito.totalLineas > 0 ? fila(ICONO_CARRITO, 'Carrito', unidades(carrito.totalLineas)) : '')
+    + (pago ? fila(ICONO_TARJETA, 'Pago en curso', resumenPago(pago)) : '');
+}
+
+export function vistaLogin({ valores, errores, resumen, exito, contexto = '' }) {
   return `
     <form class="tarjeta" novalidate aria-labelledby="titulo-login">
       ${cabecera('titulo-login', 'Inicia sesión')}
       <p class="estado ko sr">Sin sesión</p>
+      ${contexto ? avisoContexto(contexto) : ''}
       ${exito ? aviso(esc(exito), ICONO_OK) : ''}
       ${resumenErrores(resumen)}
       ${campo('email', 'Email', { tipo: 'email', auto: 'username', entrada: 'email', valor: valores.email, errores, ejemplo: 'tu@alumno.ucjc.edu' })}
@@ -202,7 +231,13 @@ export function vistaClaveNueva({ errores, resumen }) {
 // `desde` es solo para mostrar la hora de inicio; no sale en el evento.
 const hora = (d) => d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
-export function vistaSesion(usuario, desde = new Date()) {
+// Selector de una preferencia: la etiqueta y el desplegable van unidos por for/id (accesible con teclado y lector).
+const selectorPref = (campo, etiqueta, opciones, actual) => `
+  <div class="fila"><label for="pref-${campo}">${etiqueta}</label>
+    <select id="pref-${campo}" data-pref="${campo}">${Object.entries(opciones)
+      .map(([valor, texto]) => `<option value="${valor}"${valor === actual ? ' selected' : ''}>${texto}</option>`).join('')}</select></div>`;
+
+export function vistaSesion(usuario, desde = new Date(), prefs = POR_DEFECTO, contexto = { carrito: { totalLineas: 0 }, pago: null, pedidos: null, visto: null }) {
   const fila = (icono, etiqueta, valor) => `<div class="fila"><dt>${icono}${etiqueta}</dt><dd>${valor}</dd></div>`;
   return `
     <section class="tarjeta" aria-labelledby="titulo-sesion">
@@ -216,7 +251,13 @@ export function vistaSesion(usuario, desde = new Date()) {
         ${fila(ICONO_SOBRE, 'Email', esc(usuario.email))}
         ${fila(ICONO_ID, 'ID de usuario', `<code>${esc(usuario.id)}</code>`)}
         ${fila(ICONO_RELOJ, 'Inicio de sesión', `<time datetime="${desde.toISOString()}">${hora(desde)}</time>`)}
+        ${filasContexto(contexto)}
       </dl>
+      <section class="datos prefs" aria-labelledby="titulo-prefs">
+        <h3 id="titulo-prefs">Preferencias</h3>
+        ${selectorPref('idioma', 'Idioma', IDIOMAS, prefs.idioma)}
+        ${selectorPref('densidad', 'Densidad', DENSIDADES, prefs.densidad)}
+      </section>
       <div class="acciones">
         <button type="button" data-a="out" class="danger">${ICONO_SALIR}Cerrar sesión</button>
       </div>

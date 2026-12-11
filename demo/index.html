@@ -22,15 +22,20 @@
       <p>Carga el mismo <code>remote.js</code> que usa el shell y muestra los eventos que emite la pieza.</p>
       <ucjc-identidad></ucjc-identidad>
       <section>
-        <p>Eventos <code>ucjc:identidad:sesion-cambiada@1</code> recibidos:</p>
+        <p>Eventos de Identidad (emitidos y recibidos) (el más reciente arriba):</p>
         <pre id="log"></pre>
       </section>
     </main>
     <script type="module">
+      // Se escucha ANTES de cargar la pieza, para ver también los eventos que emite al arrancar.
+      // Hace lo mismo que el shell: cada evento ucjc: sale en la consola como [evento ucjc].
       const log = document.getElementById('log');
-      window.addEventListener('ucjc:identidad:sesion-cambiada@1', (e) => {
-        log.textContent = JSON.stringify(e.detail, null, 2) + '\n\n' + log.textContent;
-      });
+      for (const nombre of ['ucjc:identidad:sesion-cambiada@1', 'ucjc:identidad:preferencias-cambiadas@1', 'ucjc:compra:carrito-cambiado@1', 'ucjc:compra:checkout-iniciado@1', 'ucjc:datos:lista-pedidos-cambiada@1', 'ucjc:descubrimiento:seleccion-cambiada@1']) {
+        window.addEventListener(nombre, (e) => {
+          console.log('[evento ucjc]', e.type, e.detail);
+          log.textContent = `${e.type}\n${JSON.stringify(e.detail, null, 2)}\n\n${log.textContent}`;
+        });
+      }
       const { default: meta } = await import('./remote.js');
       document.title += ` · v${meta.version}`;
     </script>

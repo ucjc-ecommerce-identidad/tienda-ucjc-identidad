@@ -7,6 +7,14 @@
   </head>
   <body>
     <ucjc-identidad></ucjc-identidad>
+    <!-- Solo para desarrollo (npm run dev): imita al shell y escribe en la consola cada evento ucjc: como [evento ucjc]. -->
+    <script>
+      const despachar = EventTarget.prototype.dispatchEvent;
+      EventTarget.prototype.dispatchEvent = function (evento) {
+        if (typeof evento?.type === 'string' && evento.type.startsWith('ucjc:')) console.log('[evento ucjc]', evento.type, evento.detail);
+        return despachar.call(this, evento);
+      };
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

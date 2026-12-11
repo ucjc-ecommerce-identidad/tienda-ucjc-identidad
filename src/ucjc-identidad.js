@@ -7,11 +7,13 @@
 //   Al cambiar de vista marca la dirección de la transición (data-anim): «adelante», «atras», «sesion» o «inicio».
 // Qué no hace: no valida (validador.js), no escribe HTML de vistas (vistas.js), no decide ARIA (accesibilidad.js),
 //   no mueve el foco por su cuenta (foco.js) y no construye el detail del evento (eventos.js).
-// Qué toca: solo su Shadow DOM y, a través de eventos.js, el evento sesion-cambiada@1 en window.
+// Escucha carrito-cambiado@1, checkout-iniciado@1, lista-pedidos-cambiada@1 y seleccion-cambiada@1 (entrantes.js) y los quita al desmontarse.
+// Qué toca: solo su Shadow DOM, el atributo data-densidad de su propio elemento y, a través de eventos.js, los eventos
+//   sesion-cambiada@1 y preferencias-cambiadas@1 en window. Las preferencias se guardan con preferencias.js.
 
 import { css } from './estilos.js';
 import {
-  vistaLogin, vistaRegistro, vistaSesion, vistaSelector, vistaOtraCuenta, vistaOlvide, vistaEnlace, vistaClaveNueva,
+  textoContexto, resumenPago, avisoContexto, filasContexto, vistaLogin, vistaRegistro, vistaSesion, vistaSelector, vistaOtraCuenta, vistaOlvide, vistaEnlace, vistaClaveNueva,
 } from './vistas.js';
 import { proveedor } from './proveedores.js';
 import { leer } from './lector.js';
@@ -19,7 +21,11 @@ import { validarLogin, validarRegistro, validarEmail, validarClaveNueva } from '
 import { buscar, existe, registrar, cuentasDemo, entrarOCrear, cambiarPassword, DEMO } from './cuentas.js';
 import { anunciar } from './accesibilidad.js';
 import { enfocarCampo, enfocarTitulo, enfocarSelector } from './foco.js';
-import { emitirSesion } from './eventos.js';
+import { emitirSesion, emitirPreferencias } from './eventos.js';
+import {
+  EVT_CARRITO, EVT_CHECKOUT, EVT_PEDIDOS, EVT_SELECCION, carritoValido, checkoutValido, pedidosValido, seleccionValida,
+} from './entrantes.js';
+import { leerPreferencias, guardarPreferencias, normalizar, IDIOMAS, DENSIDADES } from './preferencias.js';
 
 class UcjcIdentidad extends HTMLElement {
   #usuario = null;
@@ -32,6 +38,12 @@ class UcjcIdentidad extends HTMLElement {
   #recEmail = ''; // email de la recuperación de contraseña en curso
   #exito = ''; // aviso de «contraseña cambiada» para la próxima vez que se pinte el login (se muestra una vez)
   #desde = null; // hora de inicio de la sesión (solo para mostrarla; no sale en el evento)
+  #prefs = leerPreferencias(); // idioma y densidad elegidos (guardados en el navegador)
+  #carrito = { totalLineas: 0 }; // último carrito-cambiado@1 recibido (solo el total)
+  #pago = null; // último checkout-iniciado@1 recibido ({ totalLineas, totalImporte, moneda }); null si no hay pago en curso
+  #pedidos = null; // último lista-pedidos-cambiada@1 recibido ({ usuarioId, totalPedidos }); solo se muestra si es de quien tiene la sesión
+  #visto = null; // último producto abierto en una ficha ({ productoId, nombre }); cerrar la ficha no lo borra
+  #quitar = []; // funciones que dejan de escuchar (se llaman al desmontar la pieza)
 
   connectedCallback() {
     // Contrato presentacion-campus@1: el shell deja window.ucjcCampus. Si no está (demo, tests), la pieza sigue con los valores de reserva.
@@ -49,8 +61,99 @@ class UcjcIdentidad extends HTMLElement {
         this.#cancelar();
       });
     }
+    this.dataset.densidad = this.#prefs.densidad;
+    // Se escucha antes de pintar y de emitir: así no se pierde ningún evento de arranque de las otras piezas.
+    this.#escuchar();
     this.#pintar(null, 'inicio');
     emitirSesion(this.#usuario);
+    emitirPreferencias(this.#prefs); // para quien llegue tarde: siempre el estado actual
+  }
+
+  disconnectedCallback() {
+    this.#quitar.forEach((quitar) => quitar());
+    this.#quitar = [];
+  }
+
+  // Oyentes en window (presentacion-campus@1: lo que se escucha, se deja de escuchar al desmontar).
+  #escuchar() {
+    const poner = typeof window.ucjcCampus?.escuchar === 'function'
+      ? window.ucjcCampus.escuchar
+      : (nombre, fn) => {
+          window.addEventListener(nombre, fn);
+          return () => window.removeEventListener(nombre, fn);
+        };
+    this.#quitar.forEach((quitar) => quitar());
+    this.#quitar = [
+      poner(EVT_CARRITO, (e) => this.#alCarrito(e.detail)),
+      poner(EVT_CHECKOUT, (e) => this.#alCheckout(e.detail)),
+      poner(EVT_PEDIDOS, (e) => this.#alPedidos(e.detail)),
+      poner(EVT_SELECCION, (e) => this.#alSeleccion(e.detail)),
+    ];
+  }
+
+  // carrito-cambiado@1: sin sesión avisa en el login; con sesión pone una fila en el perfil.
+  #alCarrito(detail) {
+    const carrito = carritoValido(detail);
+    if (!carrito) return;
+    this.#carrito = carrito;
+    if (carrito.totalLineas === 0) this.#pago = null; // carrito vacío (p. ej. tras confirmar): ya no hay pago en curso
+    this.#refrescarContexto();
+  }
+
+  // checkout-iniciado@1: sin sesión abre el inicio de sesión; con sesión muestra el pago en curso.
+  #alCheckout(detail) {
+    const pago = checkoutValido(detail);
+    if (!pago) return;
+    this.#pago = pago;
+    if (this.#usuario) {
+      this.#refrescarContexto();
+      return anunciar(this.shadowRoot, `Pago en curso: ${resumenPago(pago)}.`);
+    }
+    if (this.#vista !== 'login') {
+      this.#recordar();
+      this.#ir('login', 'titulo'); // el foco va al título solo si hay que cambiar de vista; en el login no se roba
+    } else this.#refrescarContexto();
+    anunciar(this.shadowRoot, 'Para completar tu pedido, inicia sesión.');
+  }
+
+  // lista-pedidos-cambiada@1: «N pedidos» en el perfil, solo si la lista es de la persona que tiene la sesión.
+  #alPedidos(detail) {
+    const pedidos = pedidosValido(detail);
+    if (!pedidos) return;
+    this.#pedidos = pedidos;
+    this.#refrescarContexto();
+  }
+
+  // seleccion-cambiada@1: guarda el producto como «último visto». Con la ficha cerrada (productoId null) no borra nada.
+  #alSeleccion(detail) {
+    const seleccion = seleccionValida(detail);
+    if (!seleccion || seleccion.productoId === null) return;
+    this.#visto = seleccion;
+    this.#refrescarContexto();
+  }
+
+  #contexto() {
+    const pedidos = this.#pedidos;
+    const suyos = pedidos && this.#usuario && pedidos.usuarioId === this.#usuario.id && pedidos.totalPedidos > 0 ? pedidos : null;
+    return { carrito: this.#carrito, pago: this.#pago, pedidos: suyos, visto: this.#visto };
+  }
+
+  // Pone al día el aviso del login o las filas del perfil SIN repintar la tarjeta: no se pierde lo escrito ni el foco.
+  #refrescarContexto() {
+    const raiz = this.shadowRoot?.getElementById('raiz');
+    if (!raiz) return;
+    if (this.#usuario) {
+      const datos = raiz.querySelector('dl.datos');
+      if (!datos) return;
+      datos.querySelectorAll('[data-ctx]').forEach((fila) => fila.remove());
+      datos.insertAdjacentHTML('beforeend', filasContexto(this.#contexto()));
+    } else if (this.#vista === 'login') {
+      const t = textoContexto(this.#contexto());
+      const actual = raiz.querySelector('p[data-ctx]');
+      if (!t) actual?.remove();
+      else if (actual) actual.querySelector('span').textContent = t;
+      else raiz.querySelector('.estado')?.insertAdjacentHTML('afterend', avisoContexto(t));
+    }
   }
 
   // Profundidad de cada vista: ir a una más profunda desliza «adelante»; volver, «atras».
@@ -74,11 +177,11 @@ class UcjcIdentidad extends HTMLElement {
     const exito = this.#exito;
     this.#exito = '';
 
-    if (this.#usuario) raiz.innerHTML = vistaSesion(this.#usuario, this.#desde ?? new Date());
+    if (this.#usuario) raiz.innerHTML = vistaSesion(this.#usuario, this.#desde ?? new Date(), this.#prefs, this.#contexto());
     else {
       const p = proveedor(this.#prov);
       const vistas = {
-        login: () => vistaLogin({ ...estado, exito }),
+        login: () => vistaLogin({ ...estado, exito, contexto: textoContexto(this.#contexto()) }),
         registro: () => vistaRegistro(estado),
         selector: () => vistaSelector({ proveedor: p, cuentas: cuentasDemo() }),
         otra: () => vistaOtraCuenta({ ...estado, proveedor: p }),
@@ -145,6 +248,8 @@ class UcjcIdentidad extends HTMLElement {
         envio();
       };
     }
+    // Preferencias: no repinta (el foco se queda en el desplegable); guarda, aplica, anuncia y emite.
+    raiz.querySelectorAll('[data-pref]').forEach((sel) => (sel.onchange = () => this.#cambiarPreferencia(sel.dataset.pref, sel.value)));
     en('demo', () => this.#abrirSesion(buscar(DEMO.email, DEMO.password)));
     en('ir-registro', () => this.#irA('registro'));
     en('ir-login', () => this.#irA('login'));
@@ -260,11 +365,24 @@ class UcjcIdentidad extends HTMLElement {
   #cerrarSesion() {
     this.#usuario = null;
     this.#desde = null;
+    this.#pago = null; // el pago, los pedidos y lo último visto eran de la persona que sale
+    this.#pedidos = null;
+    this.#visto = null;
     this.#vista = 'login';
     this.#limpiarErrores();
     this.#pintar('titulo', 'atras');
     anunciar(this.shadowRoot, 'Sesión cerrada.');
     emitirSesion(null);
+  }
+
+  #cambiarPreferencia(campo, valor) {
+    const nuevas = normalizar({ ...this.#prefs, [campo]: valor });
+    if (nuevas.idioma === this.#prefs.idioma && nuevas.densidad === this.#prefs.densidad) return;
+    this.#prefs = nuevas;
+    guardarPreferencias(nuevas);
+    this.dataset.densidad = nuevas.densidad;
+    anunciar(this.shadowRoot, campo === 'idioma' ? `Idioma: ${IDIOMAS[nuevas.idioma]}.` : `Densidad: ${DENSIDADES[nuevas.densidad]}.`);
+    emitirPreferencias(nuevas);
   }
 
   // Entre «entrar» y «crear cuenta» el email ya escrito pasa de una vista a la otra (WCAG 3.3.7).
