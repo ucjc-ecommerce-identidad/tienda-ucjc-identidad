@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tienda UCJC · Identidad (página propia)</title>
+    <!-- Contrato presentacion-campus@1: lo mismo que carga el shell antes de cualquier remote.js.
+         Si no cargan (sin red), la pieza sigue funcionando con sus valores de reserva. -->
+    <link rel="stylesheet" href="https://cesar-andress.github.io/tienda-ucjc-shell/comun/campus.css" />
+    <script src="https://cesar-andress.github.io/tienda-ucjc-shell/comun/campus.js"></script>
+    <style>
+      body { margin: 0; padding: 1.5rem; font: 15px/1.45 system-ui, sans-serif; color: #152033; background: #fafafa; }
+      main { display: grid; gap: 1.25rem; max-width: 46rem; }
+      h1 { margin: 0; font-size: 1.25rem; }
+      p { margin: 0; color: #5b677a; }
+      pre { margin: 0; padding: .75rem; background: #fff; border: 1px solid #d7dee8; border-radius: 8px; font-size: 12px; white-space: pre-wrap; min-height: 4rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Identidad · página propia</h1>
+      <p>Carga el mismo <code>remote.js</code> que usa el shell y muestra los eventos que emite la pieza.</p>
+      <ucjc-identidad></ucjc-identidad>
+      <section>
+        <p>Eventos de Identidad (emitidos y recibidos) (el más reciente arriba):</p>
+        <pre id="log"></pre>
+      </section>
+    </main>
+    <script type="module">
+      // Se escucha ANTES de cargar la pieza, para ver también los eventos que emite al arrancar.
+      // Hace lo mismo que el shell: cada evento ucjc: sale en la consola como [evento ucjc].
+      const log = document.getElementById('log');
+      for (const nombre of ['ucjc:identidad:sesion-cambiada@1', 'ucjc:identidad:preferencias-cambiadas@1', 'ucjc:compra:carrito-cambiado@1', 'ucjc:compra:checkout-iniciado@1', 'ucjc:datos:lista-pedidos-cambiada@1', 'ucjc:descubrimiento:seleccion-cambiada@1']) {
+        window.addEventListener(nombre, (e) => {
+          console.log('[evento ucjc]', e.type, e.detail);
+          log.textContent = `${e.type}\n${JSON.stringify(e.detail, null, 2)}\n\n${log.textContent}`;
+        });
+      }
+      const { default: meta } = await import('./remote.js');
+      document.title += ` · v${meta.version}`;
+    </script>
+  </body>
+</html>
