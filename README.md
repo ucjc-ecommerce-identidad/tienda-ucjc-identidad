@@ -4,6 +4,13 @@ Pieza de Identidad de la Tienda UCJC (proyecto de micro-frontends). Se encarga d
 
 Custom element: `<ucjc-identidad>`
 
+**Versión actual: `0.3.0`** (publicada en Pages como `v0.3.0`).
+
+## Qué hace esta versión
+
+- Emite `sesion-cambiada@1` y, nuevo en la 0.3.0, `preferencias-cambiadas@1`.
+- Escucha cuatro eventos nuevos de las otras piezas y reacciona de forma visible: `carrito-cambiado@1`, `checkout-iniciado@1`, `lista-pedidos-cambiada@1` y `seleccion-cambiada@1`.
+
 ## Equipo
 
 | Nombre | Correo | GitHub |
@@ -39,6 +46,37 @@ Los eventos se lanzan en `window` como `CustomEvent`. El nombre lleva la versió
 
 Si se cierra sesión, va con `autenticado: false` y `usuario: null`. Permisos y roles se quedan dentro de la pieza y no salen al bus.
 
+`ucjc:identidad:preferencias-cambiadas@1`: cómo quiere ver la tienda el usuario. Se lanza al cargar la pieza, con las preferencias guardadas (por defecto `es` y `comoda`), y cada vez que se cambia el idioma o la densidad en el bloque «Preferencias» del perfil. Lo usan Descubrimiento, Compra y Datos.
+
+```json
+{ "idioma": "es", "densidad": "comoda", "momento": "2026-12-09T16:20:00+01:00" }
+```
+
+Idiomas disponibles: `es` y `en`. Densidad: `comoda` o `compacta`. Se guardan en el navegador (`localStorage`); si no está disponible, se usan los valores por defecto.
+
+### Eventos que escuchamos
+
+| Evento | Lo manda | Qué se ve en Identidad |
+|---|---|---|
+| `ucjc:compra:carrito-cambiado@1` | Compra | Sin sesión: aviso en el login («Tienes 2 unidades en el carrito: inicia sesión para comprar»). Con sesión: fila «Carrito» en el perfil. |
+| `ucjc:compra:checkout-iniciado@1` | Compra | Sin sesión: abre el inicio de sesión con un aviso y lo anuncia. Con sesión: fila «Pago en curso» con unidades e importe. |
+| `ucjc:datos:lista-pedidos-cambiada@1` | Datos | Fila «Pedidos» en el perfil, solo si la lista es del usuario que tiene la sesión. Con 0 pedidos no se muestra. |
+| `ucjc:descubrimiento:seleccion-cambiada@1` | Descubrimiento | Fila «Último visto» con el nombre del producto. Al cerrar la ficha (todo a `null`) se conserva el último. |
+
+Reglas comunes de lo que escuchamos:
+
+- Si el `detail` no tiene la forma firmada en el contrato, se ignora sin romper nada (`src/entrantes.js`).
+- El carrito vacío borra el pago en curso (el pedido ya se ha confirmado). Al cerrar sesión se olvidan el pago, los pedidos y el último visto, porque eran de la persona que sale.
+- El nombre del producto lo manda otra pieza, así que se escapa antes de pintarlo.
+- Las reacciones no repintan la tarjeta: no se pierde lo que se esté escribiendo ni el foco.
+
+### Lo que no hace esta versión
+
+- No traduce su propia interfaz según el idioma elegido: el selector solo emite el evento para que lo usen las demás piezas.
+- «Pedidos» y «Último visto» aparecen como filas del perfil, no pegados al nombre.
+- Los eventos de Compra, Datos y Descubrimiento se han probado con payloads simulados y con los tests.
+
+
 ### Pendiente (otro PR)
 
 `sesion-solicitada` y `sesion-consultada` quedan fuera de `@1`.
@@ -69,7 +107,7 @@ Esta pieza exporta `{ nombre, version }` y registra su custom element al importa
 npm test
 ```
 
-Comprueban el custom element, el `export default`, el evento `@1`, login correcto e incorrecto, registro y email repetido.
+Comprueban el custom element, el `export default`, el evento `@1`, login correcto e incorrecto, registro y email repetido. Hay un test por cada evento nuevo: `src/preferencias.test.js` (lo que emitimos: `detail`, guardado y casos raros), `src/entrantes.test.js` y `src/entrantes2.test.js` (lo que escuchamos: reacción visible con el payload de la ficha, mensajes mal formados y dejar de escuchar al desmontar).
 
 `src/contratos.test.js` revisa, sin red, las reglas comunes: solo eventos firmados, sin oyentes olvidados, sin `!important`, colores solo como reserva de `var(--ucjc-*)` (salvo los logos de los proveedores) y versión del campus.
 
