@@ -9,7 +9,8 @@
 //   no mueve el foco por su cuenta (foco.js) y no construye el detail del evento (eventos.js).
 // Escucha carrito-cambiado@1 y @2, checkout-iniciado@1, lista-pedidos-cambiada@1 y @2, y seleccion-cambiada@1 (entrantes.js) y los quita al desmontarse.
 // Qué toca: solo su Shadow DOM, el atributo data-densidad de su propio elemento y, a través de eventos.js, los eventos
-//   sesion-cambiada@1 y preferencias-cambiadas@1 en window. Las preferencias se guardan con preferencias.js.
+//   sesion-cambiada@1 y preferencias-cambiadas@1 en window. Las preferencias se guardan con preferencias.js y el historial
+//   de «últimos vistos» de cada cuenta con vistos.js. Los textos salen en el idioma elegido (textos.js).
 
 import { css } from './estilos.js';
 import {
@@ -27,6 +28,8 @@ import {
   carritoValido, checkoutValido, pedidosValido, seleccionValida, carrito2Valido, pedidos2Valido,
 } from './entrantes.js';
 import { leerPreferencias, guardarPreferencias, normalizar, IDIOMAS, DENSIDADES } from './preferencias.js';
+import { t, fijarIdioma } from './textos.js';
+import { leerVistos, anotarVisto } from './vistos.js';
 
 class UcjcIdentidad extends HTMLElement {
   #usuario = null;
@@ -44,7 +47,7 @@ class UcjcIdentidad extends HTMLElement {
   #pago = null; // último checkout-iniciado@1 recibido ({ totalLineas, totalImporte, moneda }); null si no hay pago en curso
   #pedidos = null; // último lista-pedidos-cambiada@1 recibido ({ usuarioId, totalPedidos }); solo se muestra si es de quien tiene la sesión
   #revisiones = new Map(); // lista-pedidos-cambiada@2: última `revision` vista por serie (un usuarioId, o la serie aparte del logout)
-  #visto = null; // último producto abierto en una ficha ({ productoId, nombre }); cerrar la ficha no lo borra
+  #visto = null; // producto abierto SIN sesión ({ productoId, nombre }); al entrar pasa al historial de esa cuenta (vistos.js)
   #quitar = []; // funciones que dejan de escuchar (se llaman al desmontar la pieza)
 
   connectedCallback() {
@@ -64,6 +67,7 @@ class UcjcIdentidad extends HTMLElement {
       });
     }
     this.dataset.densidad = this.#prefs.densidad;
+    fijarIdioma(this.#prefs.idioma); // la preferencia guardada manda también en el login (sin sesión)
     // Se escucha antes de pintar y de emitir: así no se pierde ningún evento de arranque de las otras piezas.
     this.#escuchar();
     this.#pintar(null, 'inicio');
@@ -115,13 +119,21 @@ class UcjcIdentidad extends HTMLElement {
     this.#pago = pago;
     if (this.#usuario) {
       this.#refrescarContexto();
-      return anunciar(this.shadowRoot, `Pago en curso: ${resumenPago(pago)}.`);
+      return anunciar(this.shadowRoot, t('Pago en curso: {resumen}.', { resumen: resumenPago(pago) }));
     }
+    this.#abrirLogin();
+  }
+
+  // Sin sesión y con un pago pedido: abre la pantalla de inicio de sesión, la trae a la vista y deja el cursor en el email.
+  // Es la persona quien ha pulsado «pagar» en Compra: llevarla al login es la respuesta a su acción, no robarle el foco.
+  #abrirLogin() {
     if (this.#vista !== 'login') {
       this.#recordar();
-      this.#ir('login', 'titulo'); // el foco va al título solo si hay que cambiar de vista; en el login no se roba
+      this.#ir('login', null);
     } else this.#refrescarContexto();
-    anunciar(this.shadowRoot, 'Para completar tu pedido, inicia sesión.');
+    if (typeof this.scrollIntoView === 'function') this.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    enfocarCampo(this.shadowRoot, 'email');
+    anunciar(this.shadowRoot, t('Para completar tu pedido, inicia sesión.'));
   }
 
   // lista-pedidos-cambiada@1: «N pedidos» en el perfil, solo si la lista es de la persona que tiene la sesión.
@@ -147,17 +159,21 @@ class UcjcIdentidad extends HTMLElement {
   }
 
   // seleccion-cambiada@1: guarda el producto como «último visto». Con la ficha cerrada (productoId null) no borra nada.
+  // Con sesión va al historial de esa cuenta (sobrevive a cerrar sesión y a F5); sin sesión se recuerda hasta que alguien entre.
   #alSeleccion(detail) {
     const seleccion = seleccionValida(detail);
     if (!seleccion || seleccion.productoId === null) return;
-    this.#visto = seleccion;
+    if (this.#usuario) anotarVisto(this.#usuario.id, seleccion);
+    else this.#visto = seleccion;
     this.#refrescarContexto();
   }
 
   #contexto() {
     const pedidos = this.#pedidos;
     const suyos = pedidos && this.#usuario && pedidos.usuarioId === this.#usuario.id && pedidos.totalPedidos > 0 ? pedidos : null;
-    return { carrito: this.#carrito, pago: this.#pago, pedidos: suyos, visto: this.#visto };
+    const vistos = this.#usuario ? leerVistos(this.#usuario.id) : [];
+    const visto = this.#usuario ? (vistos[0] ?? null) : this.#visto;
+    return { carrito: this.#carrito, pago: this.#pago, pedidos: suyos, visto, antes: vistos.slice(1) };
   }
 
   // Pone al día el aviso del login o las filas del perfil SIN repintar la tarjeta: no se pierde lo escrito ni el foco.
@@ -191,6 +207,7 @@ class UcjcIdentidad extends HTMLElement {
   #pintar(foco = null, anim = '') {
     const raiz = this.shadowRoot.getElementById('raiz');
     raiz.dataset.anim = anim;
+    raiz.lang = this.#prefs.idioma; // el lector de pantalla pronuncia la tarjeta en su idioma (WCAG 3.1.2)
     // Antes de repintar: alto de la tarjeta y qué bloques hay, para que la nueva se adapte sin saltos.
     const vieja = raiz.querySelector('.tarjeta');
     const altoAntes = vieja ? vieja.getBoundingClientRect().height : 0;
@@ -350,7 +367,7 @@ class UcjcIdentidad extends HTMLElement {
       // Error de la cuenta, no de un campo: lo describe el resumen y el foco vuelve a la contraseña.
       return this.#fallar(
         [{ campo: 'password', mensaje: null }],
-        'Email o contraseña incorrectos. Revisa los dos campos o entra con la cuenta demo.'
+        t('Email o contraseña incorrectos. Revisa los dos campos o entra con la cuenta demo.')
       );
     }
     this.#abrirSesion(cuenta);
@@ -365,35 +382,37 @@ class UcjcIdentidad extends HTMLElement {
 
     if (existe(datos['reg-email'])) {
       return this.#fallar(
-        [{ campo: 'reg-email', mensaje: 'Usa otro email o vuelve a iniciar sesión con este.' }],
-        'Ese email ya está registrado. Inicia sesión o usa otro email.'
+        [{ campo: 'reg-email', mensaje: t('Usa otro email o vuelve a iniciar sesión con este.') }],
+        t('Ese email ya está registrado. Inicia sesión o usa otro email.')
       );
     }
     const cuenta = registrar({ email: datos['reg-email'], nombre: datos['reg-nombre'], password: datos['reg-password'] });
-    this.#abrirSesion(cuenta, 'Cuenta creada. ');
+    this.#abrirSesion(cuenta, t('Cuenta creada. '));
   }
 
   // `via`: « con Google» cuando se entra con un proveedor simulado (solo cambia el texto del anuncio).
   #abrirSesion(cuenta, prefijo = '', via = '') {
     this.#usuario = cuenta;
     this.#desde = new Date();
+    if (this.#visto) anotarVisto(cuenta.id, this.#visto); // lo visto antes de entrar pasa a su historial
+    this.#visto = null;
     this.#valores = { email: '', nombre: '' };
     this.#limpiarErrores();
     this.#pintar('titulo', 'sesion');
-    anunciar(this.shadowRoot, `${prefijo}Sesión iniciada${via} como ${cuenta.nombre}.`);
+    anunciar(this.shadowRoot, t('{prefijo}Sesión iniciada{via} como {nombre}.', { prefijo, via, nombre: cuenta.nombre }));
     emitirSesion(this.#usuario);
   }
 
   #cerrarSesion() {
     this.#usuario = null;
     this.#desde = null;
-    this.#pago = null; // el pago, los pedidos y lo último visto eran de la persona que sale
+    this.#pago = null; // el pago y los pedidos eran de la persona que sale; sus vistos siguen guardados en su cuenta
     this.#pedidos = null;
     this.#visto = null;
     this.#vista = 'login';
     this.#limpiarErrores();
     this.#pintar('titulo', 'atras');
-    anunciar(this.shadowRoot, 'Sesión cerrada.');
+    anunciar(this.shadowRoot, t('Sesión cerrada.'));
     emitirSesion(null);
   }
 
@@ -403,7 +422,14 @@ class UcjcIdentidad extends HTMLElement {
     this.#prefs = nuevas;
     guardarPreferencias(nuevas);
     this.dataset.densidad = nuevas.densidad;
-    anunciar(this.shadowRoot, campo === 'idioma' ? `Idioma: ${IDIOMAS[nuevas.idioma]}.` : `Densidad: ${DENSIDADES[nuevas.densidad]}.`);
+    if (campo === 'idioma') {
+      // El idioma cambia los textos de la tarjeta: se repinta y el foco vuelve al mismo desplegable.
+      fijarIdioma(nuevas.idioma);
+      this.#pintar({ sel: '#pref-idioma' }, '');
+    }
+    anunciar(this.shadowRoot, campo === 'idioma'
+      ? t('Idioma: {v}.', { v: IDIOMAS[nuevas.idioma] })
+      : t('Densidad: {v}.', { v: t(DENSIDADES[nuevas.densidad]) }));
     emitirPreferencias(nuevas);
   }
 
@@ -425,7 +451,7 @@ class UcjcIdentidad extends HTMLElement {
   // Cuenta elegida: si el email ya existe se reutiliza su id; si no, se crea la cuenta simulada.
   #conProveedor(email) {
     const { cuenta, nueva } = entrarOCrear(email);
-    this.#abrirSesion(cuenta, nueva ? 'Cuenta creada. ' : '', ` con ${proveedor(this.#prov).nombre}`);
+    this.#abrirSesion(cuenta, nueva ? t('Cuenta creada. ') : '', t(' con {p}', { p: proveedor(this.#prov).nombre }));
   }
 
   #continuarOtra() {
@@ -457,7 +483,7 @@ class UcjcIdentidad extends HTMLElement {
     const v = validarClaveNueva({ password: datos['nueva-password'] });
     if (!v.ok) return this.#fallar(v.errores, v.resumen);
     cambiarPassword(this.#recEmail, datos['nueva-password']); // si el email no existe no pasa nada, y no se dice
-    const texto = 'Contraseña cambiada. Inicia sesión con la nueva.';
+    const texto = t('Contraseña cambiada. Inicia sesión con la nueva.');
     this.#valores.email = this.#recEmail;
     this.#exito = texto;
     this.#ir('login', 'titulo');

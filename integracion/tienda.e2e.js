@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
 const TIENDA = 'https://cesar-andress.github.io/tienda-ucjc-shell/';
 const SESION = 'ucjc:identidad:sesion-cambiada@1';
 const ANADIR = 'ucjc:descubrimiento:anadir-al-carrito@1';
-const PEDIDO = 'ucjc:compra:pedido-confirmado@1';
+const PEDIDO = 'ucjc:compra:pedido-confirmado@1 o @2';
 const PIEZAS = { identidad: 'ucjc-identidad', descubrimiento: 'ucjc-descubrimiento', compra: 'ucjc-compra', datos: 'ucjc-pedidos' };
 
 const remoto = readFileSync(new URL('../dist/remote.js', import.meta.url), 'utf8');
@@ -50,7 +50,22 @@ async function abrir(page, combinacion) {
   expect(servido, 'la tienda no ha cargado nuestro dist/remote.js').toBe(1);
 
   const identidad = page.locator(PIEZAS.identidad);
-  const confirmar = page.locator(PIEZAS.compra).getByRole('button', { name: /confirmar pedido/i });
+  const compra = page.locator(PIEZAS.compra);
+  // Cada Compra nombra el botón final a su manera: «Confirmar pedido» (B y C) o «Tramitar pedido» (A).
+  const confirmar = compra.getByRole('button', { name: /confirmar pedido|tramitar pedido/i });
+  const irAPagar = compra.getByRole('button', { name: /ir a pagar/i });
+  // Desde la práctica final B y C piden «Ir a pagar» (checkout-iniciado@1) antes de dejar confirmar.
+  const abrirPago = async () => {
+    const listo = (await confirmar.count()) && (await confirmar.first().isEnabled());
+    if (!listo && (await irAPagar.count()) && (await irAPagar.first().isEnabled())) await irAPagar.first().click();
+    await page.waitForTimeout(200);
+  };
+  // Pedidos confirmados por @1 o @2 (los dos están firmados; B emite ambos y C solo @2), uno por pedidoId.
+  const confirmados = () => page.evaluate(() => {
+    const porId = new Map();
+    for (const e of window.__eventos) if (/^ucjc:compra:pedido-confirmado@[12]$/.test(e.tipo)) porId.set(e.detail.pedidoId, e.detail);
+    return [...porId.values()];
+  });
   const eventos = (tipo) => page.evaluate((t) => window.__eventos.filter((e) => e.tipo === t).map((e) => e.detail), tipo);
   return {
     identidad,
@@ -60,19 +75,26 @@ async function abrir(page, combinacion) {
     anadir: () => page.evaluate((tipo) => window.dispatchEvent(new CustomEvent(tipo, {
       detail: { productoId: 'prod-101', nombre: 'Camiseta Técnica UCJC', precio: 19.99, cantidad: 1 },
     })), ANADIR),
-    // Pulsa «Confirmar pedido» y devuelve el pedido emitido.
+    // Recorre los pasos de pago de la Compra que toque (ir a pagar, tramitar, confirmar) y devuelve el pedido emitido.
     comprar: async () => {
-      const antes = (await eventos(PEDIDO)).length;
-      await confirmar.click();
-      await expect.poll(async () => (await eventos(PEDIDO)).length, { message: `Compra no emite ${PEDIDO}` }).toBe(antes + 1);
-      return (await eventos(PEDIDO)).at(-1);
+      const antes = (await confirmados()).length;
+      for (let intento = 0; intento < 3 && (await confirmados()).length === antes; intento++) {
+        await abrirPago();
+        const final = compra.getByRole('button', { name: /confirmar pedido/i });
+        const boton = (await final.count()) && (await final.first().isEnabled()) ? final.first() : confirmar.first();
+        await boton.click();
+        await page.waitForTimeout(500);
+      }
+      await expect.poll(async () => (await confirmados()).length, { message: `Compra no emite ${PEDIDO}` }).toBe(antes + 1);
+      return (await confirmados()).at(-1);
     },
     // Sin sesión: el botón está desactivado o, si se puede pulsar, no sale ningún pedido.
     noDejaComprar: async () => {
-      const antes = (await eventos(PEDIDO)).length;
-      if (await confirmar.isEnabled()) await confirmar.click();
+      const antes = (await confirmados()).length;
+      await abrirPago();
+      if ((await confirmar.count()) && (await confirmar.first().isEnabled())) await confirmar.first().click();
       await page.waitForTimeout(300);
-      expect((await eventos(PEDIDO)).length, 'Compra ha confirmado un pedido sin sesión').toBe(antes);
+      expect((await confirmados()).length, 'Compra ha confirmado un pedido sin sesión').toBe(antes);
     },
   };
 }

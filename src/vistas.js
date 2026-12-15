@@ -8,6 +8,7 @@
 import { atributosCampo, idAyuda } from './accesibilidad.js';
 import { PROVEEDORES } from './proveedores.js';
 import { IDIOMAS, DENSIDADES, POR_DEFECTO } from './preferencias.js';
+import { t, locale } from './textos.js';
 
 // Escapa texto antes de meterlo en innerHTML (el nombre y el email los escribe la persona).
 export const esc = (t) =>
@@ -45,12 +46,12 @@ export const iniciales = (nombre) =>
 // Logo (candado + «Tienda UCJC») y título de la vista. Con la sesión iniciada el candado se muestra abierto.
 const cabecera = (id, titulo, abierto = false) => `
   <p class="logo"><span class="marca${abierto ? ' abierto' : ''}">${ICONO_CANDADO}</span>Tienda UCJC</p>
-  <h2 id="${id}" tabindex="-1">${titulo}</h2>`;
+  <h2 id="${id}" tabindex="-1">${t(titulo)}</h2>`;
 
 const ICONO_FLECHA = svg('<path d="M5 12h14M13 6l6 6-6 6"/>', 'flecha');
 
 // Botón principal: al pasar el ratón entra una flecha (decorativa) que empuja el texto.
-const principal = (a, texto) => `<button type="submit" class="btn" data-a="${a}"><span>${texto}</span>${ICONO_FLECHA}</button>`;
+const principal = (a, texto) => `<button type="submit" class="btn" data-a="${a}"><span>${t(texto)}</span>${ICONO_FLECHA}</button>`;
 
 // Resumen de errores de arriba: se anuncia solo (role="alert") y los campos lo señalan con aria-describedby.
 const resumenErrores = (texto) =>
@@ -69,17 +70,17 @@ const ENTRADA = {
 };
 
 const campo = (f, etiqueta, { tipo, auto, entrada, valor = '', errores, ejemplo = '' }) => `
-  <label for="${f}">${etiqueta}</label>
-  <input id="${f}" data-f="${f}" name="${f}" type="${tipo}" autocomplete="${auto}" aria-required="true" ${ENTRADA[entrada]}${ejemplo ? ` placeholder="${ejemplo}"` : ''}
+  <label for="${f}">${t(etiqueta)}</label>
+  <input id="${f}" data-f="${f}" name="${f}" type="${tipo}" autocomplete="${auto}" aria-required="true" ${ENTRADA[entrada]}${ejemplo ? ` placeholder="${t(ejemplo)}"` : ''}
     ${valor ? `value="${esc(valor)}"` : ''}${atributosCampo(f, errores)} />
   ${ayuda(f, errores)}`;
 
 // La contraseña nunca se rellena de nuevo tras un error: la persona la vuelve a escribir.
 const clave = (f, etiqueta, auto, errores) => `
-  <label for="${f}">${etiqueta}</label>
+  <label for="${f}">${t(etiqueta)}</label>
   <div class="clave">
-    <input id="${f}" data-f="${f}" name="${f}" type="password" autocomplete="${auto}" aria-required="true" placeholder="${etiqueta}" ${ENTRADA.clave}${atributosCampo(f, errores)} />
-    <button type="button" class="ojo" data-a="ver" data-para="${f}" aria-pressed="false" aria-label="Mostrar contraseña">${ICONO_OJO}</button>
+    <input id="${f}" data-f="${f}" name="${f}" type="password" autocomplete="${auto}" aria-required="true" placeholder="${t(etiqueta)}" ${ENTRADA.clave}${atributosCampo(f, errores)} />
+    <button type="button" class="ojo" data-a="ver" data-para="${f}" aria-pressed="false" aria-label="${t('Mostrar contraseña')}">${ICONO_OJO}</button>
   </div>
   ${ayuda(f, errores)}`;
 
@@ -88,33 +89,36 @@ const aviso = (texto, icono = ICONO_INFO) => `<p class="aviso">${icono}<span>${t
 
 // Fila de proveedores bajo una etiqueta («o continúa con»). Cada botón se nombra por su texto; el logo es decorativo.
 const filaProveedores = (etiqueta) => `
-  <div class="separa" id="etq-prov">${etiqueta}</div>
+  <div class="separa" id="etq-prov">${t(etiqueta)}</div>
   <div class="provs" role="group" aria-labelledby="etq-prov">
     ${PROVEEDORES.map((p) => `<button type="button" class="prov" data-a="prov" data-p="${p.id}" title="${p.nombre}">${p.logo}<span class="sr">${p.nombre}</span></button>`).join('')}
   </div>`;
 
 const volver = (texto = 'Volver a iniciar sesión') =>
-  `<p class="pie"><button type="button" data-a="cancelar" class="enlace">${texto}</button></p>`;
+  `<p class="pie"><button type="button" data-a="cancelar" class="enlace">${t(texto)}</button></p>`;
 
 // Lo que Identidad sabe de las otras piezas (carrito y pago en curso). Se muestra, no se guarda ni se reenvía.
-const unidades = (n) => `${n} ${n === 1 ? 'unidad' : 'unidades'}`;
-const importe = (p) => `${new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(p.totalImporte)} ${p.moneda}`;
+const unidades = (n) => t(n === 1 ? '{n} unidad' : '{n} unidades', { n });
+const importe = (p) => `${new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(p.totalImporte)} ${p.moneda}`;
 
-export const resumenPago = (p) => `${p.totalLineas} uds · ${importe(p)}`;
+export const resumenPago = (p) => t('{n} uds · {importe}', { n: p.totalLineas, importe: importe(p) });
 
 // Aviso del login: el pago en curso manda sobre el carrito. Sin nada que decir, devuelve ''.
 export function textoContexto({ carrito, pago }) {
-  if (pago) return `Para completar tu pedido (${unidades(pago.totalLineas)} · ${importe(pago)}) inicia sesión.`;
-  if (carrito.totalLineas > 0) return `Tienes ${unidades(carrito.totalLineas)} en el carrito: inicia sesión para comprar.`;
+  if (pago) return t('Para completar tu pedido ({uds} · {importe}) inicia sesión.', { uds: unidades(pago.totalLineas), importe: importe(pago) });
+  if (carrito.totalLineas > 0) return t('Tienes {uds} en el carrito: inicia sesión para comprar.', { uds: unidades(carrito.totalLineas) });
   return '';
 }
 export const avisoContexto = (t) => `<p class="aviso" data-ctx>${ICONO_INFO}<span>${esc(t)}</span></p>`;
 
-// Filas del perfil con lo que dicen las otras piezas: pedidos, último visto, carrito y pago en curso. data-ctx permite cambiarlas sin repintar la tarjeta.
-export function filasContexto({ carrito, pago, pedidos = null, visto = null }) {
-  const fila = (icono, etiqueta, valor) => `<div class="fila" data-ctx><dt>${icono}${etiqueta}</dt><dd>${valor}</dd></div>`;
-  return (pedidos ? fila(ICONO_CAJA, 'Pedidos', `${pedidos.totalPedidos} ${pedidos.totalPedidos === 1 ? 'pedido' : 'pedidos'}`) : '')
+// Filas del perfil con lo que dicen las otras piezas: pedidos, último visto (y los vistos antes), carrito y pago en curso.
+// data-ctx permite cambiarlas sin repintar la tarjeta.
+export function filasContexto({ carrito, pago, pedidos = null, visto = null, antes = [] }) {
+  const fila = (icono, etiqueta, valor) => `<div class="fila" data-ctx><dt>${icono}${t(etiqueta)}</dt><dd>${valor}</dd></div>`;
+  const n = pedidos?.totalPedidos;
+  return (pedidos ? fila(ICONO_CAJA, 'Pedidos', t(n === 1 ? '{n} pedido' : '{n} pedidos', { n })) : '')
     + (visto ? fila(ICONO_ETIQUETA, 'Último visto', esc(visto.nombre)) : '')
+    + (visto && antes.length ? fila(ICONO_ETIQUETA, 'Vistos antes', antes.map((v) => esc(v.nombre)).join(', ')) : '')
     + (carrito.totalLineas > 0 ? fila(ICONO_CARRITO, 'Carrito', unidades(carrito.totalLineas)) : '')
     + (pago ? fila(ICONO_TARJETA, 'Pago en curso', resumenPago(pago)) : '');
 }
@@ -123,19 +127,19 @@ export function vistaLogin({ valores, errores, resumen, exito, contexto = '' }) 
   return `
     <form class="tarjeta" novalidate aria-labelledby="titulo-login">
       ${cabecera('titulo-login', 'Inicia sesión')}
-      <p class="estado ko sr">Sin sesión</p>
+      <p class="estado ko sr">${t('Sin sesión')}</p>
       ${contexto ? avisoContexto(contexto) : ''}
       ${exito ? aviso(esc(exito), ICONO_OK) : ''}
       ${resumenErrores(resumen)}
       ${campo('email', 'Email', { tipo: 'email', auto: 'username', entrada: 'email', valor: valores.email, errores, ejemplo: 'tu@alumno.ucjc.edu' })}
       ${clave('password', 'Contraseña', 'current-password', errores)}
-      <p class="olvide"><button type="button" data-a="olvide" class="enlace">¿Olvidaste tu contraseña?</button></p>
+      <p class="olvide"><button type="button" data-a="olvide" class="enlace">${t('¿Olvidaste tu contraseña?')}</button></p>
       <div class="acciones">
         ${principal('in', 'Iniciar sesión')}
-        <button type="button" data-a="demo" class="btn-sec">Entrar con la cuenta demo</button>
+        <button type="button" data-a="demo" class="btn-sec">${t('Entrar con la cuenta demo')}</button>
         ${filaProveedores('o continúa con')}
       </div>
-      <p class="pie">¿No tienes cuenta? <button type="button" data-a="ir-registro" class="enlace">Crear cuenta</button></p>
+      <p class="pie">${t('¿No tienes cuenta?')} <button type="button" data-a="ir-registro" class="enlace">${t('Crear cuenta')}</button></p>
     </form>`;
 }
 
@@ -151,7 +155,7 @@ export function vistaRegistro({ valores, errores, resumen }) {
         ${principal('registrar', 'Registrarme')}
         ${filaProveedores('o regístrate con')}
       </div>
-      <p class="pie">¿Ya tienes cuenta? <button type="button" data-a="ir-login" class="enlace">Volver a iniciar sesión</button></p>
+      <p class="pie">${t('¿Ya tienes cuenta?')} <button type="button" data-a="ir-login" class="enlace">${t('Volver a iniciar sesión')}</button></p>
     </form>`;
 }
 
@@ -164,12 +168,12 @@ export function vistaSelector({ proveedor, cuentas }) {
     </button></li>`;
   return `
     <section class="tarjeta" aria-labelledby="titulo-selector">
-      ${cabecera('titulo-selector', `Elige una cuenta de ${proveedor.nombre}`)}
-      ${aviso(`Esto es una <strong>simulación</strong> y no se conecta con ${proveedor.nombre}.`)}
+      ${cabecera('titulo-selector', t('Elige una cuenta de {p}', { p: proveedor.nombre }))}
+      ${aviso(t('Esto es una <strong>simulación</strong> y no se conecta con {p}.', { p: proveedor.nombre }))}
       <ul class="cuentas">
         ${cuentas.map(fila).join('')}
         <li><button type="button" class="cuenta" data-a="otra">
-          <span class="av" aria-hidden="true">+</span><span class="txt"><span class="nombre">Usar otra cuenta</span></span>
+          <span class="av" aria-hidden="true">+</span><span class="txt"><span class="nombre">${t('Usar otra cuenta')}</span></span>
         </button></li>
       </ul>
       ${volver('Cancelar')}
@@ -179,14 +183,14 @@ export function vistaSelector({ proveedor, cuentas }) {
 export function vistaOtraCuenta({ proveedor, valores, errores, resumen }) {
   return `
     <form class="tarjeta" novalidate aria-labelledby="titulo-otra">
-      ${cabecera('titulo-otra', `Usar otra cuenta de ${proveedor.nombre}`)}
-      ${aviso(`Esto es una <strong>simulación</strong> y no se conecta con ${proveedor.nombre}.`)}
+      ${cabecera('titulo-otra', t('Usar otra cuenta de {p}', { p: proveedor.nombre }))}
+      ${aviso(t('Esto es una <strong>simulación</strong> y no se conecta con {p}.', { p: proveedor.nombre }))}
       ${resumenErrores(resumen)}
       ${campo('prov-email', 'Email', { tipo: 'email', auto: 'email', entrada: 'email', valor: valores.email, errores, ejemplo: 'tu@correo.com' })}
       <div class="acciones">
         ${principal('continuar', 'Continuar')}
       </div>
-      <p class="pie"><button type="button" data-a="volver-cuentas" class="enlace">Volver a elegir cuenta</button></p>
+      <p class="pie"><button type="button" data-a="volver-cuentas" class="enlace">${t('Volver a elegir cuenta')}</button></p>
     </form>`;
 }
 
@@ -195,7 +199,7 @@ export function vistaOlvide({ valores, errores, resumen }) {
   return `
     <form class="tarjeta" novalidate aria-labelledby="titulo-olvide">
       ${cabecera('titulo-olvide', 'Recupera tu contraseña')}
-      ${aviso('Esto es una <strong>simulación</strong> y no se envía ningún correo.')}
+      ${aviso(t('Esto es una <strong>simulación</strong> y no se envía ningún correo.'))}
       ${resumenErrores(resumen)}
       ${campo('rec-email', 'Email de tu cuenta', { tipo: 'email', auto: 'email', entrada: 'email', valor: valores.email, errores, ejemplo: 'tu@alumno.ucjc.edu' })}
       <div class="acciones">
@@ -210,10 +214,10 @@ export function vistaEnlace({ email }) {
   return `
     <section class="tarjeta" aria-labelledby="titulo-enlace">
       ${cabecera('titulo-enlace', 'Revisa tu correo')}
-      ${aviso('Esto es una <strong>simulación</strong> y no se ha enviado ningún correo.')}
-      <p class="texto">Si <strong>${esc(email)}</strong> está registrado, recibirá un enlace para elegir una contraseña nueva.</p>
+      ${aviso(t('Esto es una <strong>simulación</strong> y no se ha enviado ningún correo.'))}
+      <p class="texto">${t('Si <strong>{email}</strong> está registrado, recibirá un enlace para elegir una contraseña nueva.', { email: esc(email) })}</p>
       <div class="acciones">
-        <button type="button" class="btn" data-a="abrir-enlace"><span>Abrir el enlace del correo (demo)</span>${ICONO_FLECHA}</button>
+        <button type="button" class="btn" data-a="abrir-enlace"><span>${t('Abrir el enlace del correo (demo)')}</span>${ICONO_FLECHA}</button>
       </div>
       ${volver()}
     </section>`;
@@ -234,7 +238,7 @@ export function vistaClaveNueva({ errores, resumen }) {
 
 // Ficha de la cuenta: avatar y nombre arriba, y debajo los datos (email, id e inicio de sesión) en una lista.
 // `desde` es solo para mostrar la hora de inicio; no sale en el evento.
-const hora = (d) => d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const hora = (d) => d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
 // Selector de una preferencia: la etiqueta y el desplegable van unidos por for/id (accesible con teclado y lector).
 // El desplegable sigue siendo un <select> nativo (teclado, lector y la lista del sistema); la flecha es un dibujo detrás
@@ -242,19 +246,19 @@ const hora = (d) => d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-
 // Cada idioma se escribe en su propia lengua («Español», «English») y lleva su lang, para que un lector de pantalla lo
 // pronuncie bien (WCAG 3.1.2) y quien no lea español encuentre el suyo.
 const selectorPref = (campo, icono, etiqueta, opciones, actual) => `
-  <div class="fila pref"><label for="pref-${campo}">${icono}${etiqueta}</label>
+  <div class="fila pref"><label for="pref-${campo}">${icono}${t(etiqueta)}</label>
     <span class="selector"><select id="pref-${campo}" data-pref="${campo}">${Object.entries(opciones)
-      .map(([valor, texto]) => `<option value="${valor}"${campo === 'idioma' ? ` lang="${valor}"` : ''}${valor === actual ? ' selected' : ''}>${texto}</option>`).join('')}</select>${ICONO_DESPLEGAR}</span></div>`;
+      .map(([valor, texto]) => `<option value="${valor}"${campo === 'idioma' ? ` lang="${valor}"` : ''}${valor === actual ? ' selected' : ''}>${campo === 'idioma' ? texto : t(texto)}</option>`).join('')}</select>${ICONO_DESPLEGAR}</span></div>`;
 
 export function vistaSesion(usuario, desde = new Date(), prefs = POR_DEFECTO, contexto = { carrito: { totalLineas: 0 }, pago: null, pedidos: null, visto: null }) {
-  const fila = (icono, etiqueta, valor) => `<div class="fila"><dt>${icono}${etiqueta}</dt><dd>${valor}</dd></div>`;
+  const fila = (icono, etiqueta, valor) => `<div class="fila"><dt>${icono}${t(etiqueta)}</dt><dd>${valor}</dd></div>`;
   return `
     <section class="tarjeta" aria-labelledby="titulo-sesion">
       ${cabecera('titulo-sesion', 'Tu cuenta', true)}
       <div class="perfil">
         <span class="avatar" aria-hidden="true">${esc(iniciales(usuario.nombre))}</span>
         <p class="nombre">${esc(usuario.nombre)}</p>
-        <p class="estado ok">Sesión activa</p>
+        <p class="estado ok">${t('Sesión activa')}</p>
       </div>
       <dl class="datos">
         ${fila(ICONO_SOBRE, 'Email', esc(usuario.email))}
@@ -263,12 +267,12 @@ export function vistaSesion(usuario, desde = new Date(), prefs = POR_DEFECTO, co
         ${filasContexto(contexto)}
       </dl>
       <section class="datos prefs" aria-labelledby="titulo-prefs">
-        <h3 id="titulo-prefs">${ICONO_AJUSTES}Preferencias</h3>
+        <h3 id="titulo-prefs">${ICONO_AJUSTES}${t('Preferencias')}</h3>
         ${selectorPref('idioma', ICONO_IDIOMA, 'Idioma', IDIOMAS, prefs.idioma)}
         ${selectorPref('densidad', ICONO_DENSIDAD, 'Densidad', DENSIDADES, prefs.densidad)}
       </section>
       <div class="acciones">
-        <button type="button" data-a="out" class="danger">${ICONO_SALIR}Cerrar sesión</button>
+        <button type="button" data-a="out" class="danger">${ICONO_SALIR}${t('Cerrar sesión')}</button>
       </div>
     </section>`;
 }

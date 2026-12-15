@@ -112,7 +112,7 @@ describe('seleccion-cambiada@1', () => {
     entrar(el);
     lanzar(SELECCION, seleccion());
     lanzar(SELECCION, seleccion({ productoId: 'prod-202', nombre: 'Taza UCJC', precio: 8 }));
-    expect(filas(el)).toEqual(['Último visto Taza UCJC']);
+    expect(filas(el)).toEqual(['Último visto Taza UCJC', 'Vistos antes Camiseta UCJC']);
   });
 
   it('al cerrar la ficha (todo null) se queda con el último visto', () => {
@@ -130,12 +130,53 @@ describe('seleccion-cambiada@1', () => {
     expect(filas(el)).toEqual(['Último visto Camiseta UCJC']);
   });
 
-  it('al cerrar sesión se olvida', () => {
+  it('al cerrar sesión desaparece de la pantalla y vuelve al entrar la misma persona', () => {
     const el = montar();
     entrar(el);
     lanzar(SELECCION, seleccion());
     q(el, '[data-a="out"]').click();
+    expect(el.shadowRoot.querySelector('dl.datos')).toBeNull();
     entrar(el);
+    expect(filas(el)).toEqual(['Último visto Camiseta UCJC']);
+  });
+
+  it('sobrevive a recargar la página (F5): se guarda en el navegador por cuenta', () => {
+    const el = montar();
+    entrar(el);
+    lanzar(SELECCION, seleccion());
+    el.remove(); // F5: la pieza se va y vuelve a montarse sin sesión
+    const otra = montar();
+    expect(otra.shadowRoot.querySelector('dl.datos')).toBeNull();
+    entrar(otra);
+    expect(filas(otra)).toEqual(['Último visto Camiseta UCJC']);
+    expect(JSON.parse(localStorage.getItem('ucjc-identidad:vistos:u-demo'))).toEqual([{ productoId: 'prod-101', nombre: 'Camiseta UCJC' }]);
+  });
+
+  it('otra persona no ve los vistos de la anterior', () => {
+    const el = montar();
+    entrar(el);
+    lanzar(SELECCION, seleccion());
+    q(el, '[data-a="out"]').click();
+    q(el, '[data-f="email"]').value = 'juan.perez@alumno.ucjc.edu';
+    q(el, '[data-f="password"]').value = 'juan123';
+    q(el, 'form').dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(q(el, 'p.nombre')).not.toBeNull();
+    expect(filas(el)).toEqual([]);
+  });
+
+  it('guarda como mucho 4, sin repetir, y el más reciente primero', () => {
+    const el = montar();
+    entrar(el);
+    for (const [id, nombre] of [['p1', 'Uno'], ['p2', 'Dos'], ['p3', 'Tres'], ['p4', 'Cuatro'], ['p5', 'Cinco'], ['p3', 'Tres']]) {
+      lanzar(SELECCION, seleccion({ productoId: id, nombre }));
+    }
+    expect(filas(el)).toEqual(['Último visto Tres', 'Vistos antes Cinco, Cuatro, Dos']);
+  });
+
+  it('un historial guardado corrupto no rompe la pieza', () => {
+    localStorage.setItem('ucjc-identidad:vistos:u-demo', '{no es json');
+    const el = montar();
+    expect(() => entrar(el)).not.toThrow();
     expect(filas(el)).toEqual([]);
   });
 
