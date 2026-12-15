@@ -99,14 +99,30 @@ describe('carrito-cambiado@1: con sesión', () => {
 });
 
 describe('checkout-iniciado@1: sin sesión', () => {
-  it('desde el registro abre el inicio de sesión con el aviso, el foco en el título y lo anuncia', () => {
+  it('desde el registro abre el inicio de sesión con el aviso, el cursor en el email y lo anuncia', () => {
     const el = montar();
     q(el, '[data-a="ir-registro"]').click();
     lanzar(CHECKOUT, checkout());
     expect(q(el, '#titulo-login')).not.toBeNull();
     expect(aviso(el)).toBe('Para completar tu pedido (2 unidades · 39,98 EUR) inicia sesión.');
-    expect(el.shadowRoot.activeElement?.id).toBe('titulo-login');
+    expect(el.shadowRoot.activeElement?.id).toBe('email');
     expect(vivo(el)).toBe('Para completar tu pedido, inicia sesión.');
+  });
+
+  it('trae la pieza a la vista (scrollIntoView) aunque la persona esté mirando otra parte de la tienda', () => {
+    const el = montar();
+    el.scrollIntoView = vi.fn();
+    lanzar(CHECKOUT, checkout());
+    expect(el.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(el.shadowRoot.activeElement?.id).toBe('email');
+  });
+
+  it('lo que ya estaba escrito en el registro pasa al email del login', () => {
+    const el = montar();
+    q(el, '[data-a="ir-registro"]').click();
+    q(el, '[data-f="reg-email"]').value = 'ana@alumno.ucjc.edu';
+    lanzar(CHECKOUT, checkout());
+    expect(q(el, '[data-f="email"]').value).toBe('ana@alumno.ucjc.edu');
   });
 
   it('si ya está en el login muestra el aviso y no le roba el foco', () => {

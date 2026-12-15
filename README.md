@@ -4,7 +4,13 @@ Pieza de Identidad de la Tienda UCJC (proyecto de micro-frontends). Se encarga d
 
 Custom element: `<ucjc-identidad>`
 
-**Versión actual: `0.3.2`** (publicada en Pages como `v0.3.2`). La 0.3.2 añade la escucha de `carrito-cambiado@2` y `lista-pedidos-cambiada@2` (contratos firmados el 14/12). Las versiones anteriores siguen publicadas y no se han modificado: la 0.3.1 cambió el aspecto del bloque «Preferencias» y la 0.3.0 incorporó los cinco contratos del 09/12.
+**Versión actual: `0.3.3`** (publicada en Pages como `v0.3.3`). La 0.3.3 corrige los tres fallos de Identidad A señalados en la evaluación entre pares del 15/12 (sin cambiar ningún evento):
+
+1. **Idioma**: al elegir English, toda la interfaz de la pieza (login, registro, recuperación, perfil, errores y avisos) se traduce al momento; la preferencia se guarda en el navegador y manda también en el login tras cerrar sesión o recargar.
+2. **Últimos vistos**: lo abierto en una ficha (`seleccion-cambiada@1`) se guarda por cuenta (hasta 4, sin repetir). Al cerrar sesión desaparece de la pantalla; al volver a entrar la misma persona, o tras F5, vuelve. Otra persona no lo ve.
+3. **Sin sesión al pagar** (`checkout-iniciado@1`): la pieza abre el inicio de sesión, se trae a la vista y deja el cursor en el email.
+
+Las versiones anteriores siguen publicadas y no se han modificado: la 0.3.2 añadió la escucha de `carrito-cambiado@2` y `lista-pedidos-cambiada@2`, la 0.3.1 cambió el aspecto del bloque «Preferencias» y la 0.3.0 incorporó los cinco contratos del 09/12.
 
 ## Qué hace esta versión
 

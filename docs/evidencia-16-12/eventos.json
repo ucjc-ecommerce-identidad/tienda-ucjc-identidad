@@ -1,0 +1,552 @@
+{
+  "query": {
+    "identidad": "a",
+    "descubrimiento": "a",
+    "compra": "b",
+    "datos": "b"
+  },
+  "identidad": "dist local (v0.3.3)",
+  "compraB": {
+    "version": "0.5.1",
+    "url": "https://ucjc-ecommerce-identidad.github.io/tienda-ucjc-compra-b/v0.5.1/remote.js"
+  },
+  "eventos": [
+    {
+      "paso": 0,
+      "tipo": "ucjc:identidad:sesion-cambiada@1",
+      "detail": {
+        "autenticado": false,
+        "usuario": null,
+        "momento": "2026-12-15T21:49:53.823Z"
+      }
+    },
+    {
+      "paso": 0,
+      "tipo": "ucjc:identidad:preferencias-cambiadas@1",
+      "detail": {
+        "idioma": "es",
+        "densidad": "comoda",
+        "momento": "2026-12-15T21:49:53.824Z"
+      }
+    },
+    {
+      "paso": 0,
+      "tipo": "ucjc:descubrimiento:campana-cambiada@1",
+      "detail": {
+        "activa": false,
+        "codigo": "black-friday-2026",
+        "etiqueta": "Black Friday UCJC",
+        "momento": "2026-12-15T21:49:53.881Z"
+      }
+    },
+    {
+      "paso": 0,
+      "tipo": "ucjc:descubrimiento:moneda-cambiada@1",
+      "detail": {
+        "moneda": "EUR",
+        "momento": "2026-12-15T21:49:53.881Z"
+      }
+    },
+    {
+      "paso": 0,
+      "tipo": "ucjc:compra:carrito-cambiado@1",
+      "detail": {
+        "lineas": [],
+        "totalLineas": 0,
+        "momento": "2026-12-15T21:49:54.060Z"
+      }
+    },
+    {
+      "paso": 0,
+      "tipo": "ucjc:compra:carrito-cambiado@2",
+      "detail": {
+        "lineas": [],
+        "totalLineas": 0,
+        "moneda": "EUR",
+        "momento": "2026-12-15T21:49:54.060Z"
+      }
+    },
+    {
+      "paso": 1,
+      "tipo": "ucjc:datos:lista-pedidos-cambiada@1",
+      "detail": {
+        "usuarioId": null,
+        "totalPedidos": 0,
+        "ultimoPedidoId": null,
+        "momento": "2026-12-15T21:49:54.146Z"
+      }
+    },
+    {
+      "paso": 1,
+      "tipo": "ucjc:datos:lista-pedidos-cambiada@2",
+      "detail": {
+        "usuarioId": null,
+        "totalPedidos": 0,
+        "ultimoPedidoId": null,
+        "momento": "2026-12-15T21:49:54.146Z",
+        "causa": "carga",
+        "revision": 1
+      }
+    },
+    {
+      "paso": 1,
+      "tipo": "ucjc:identidad:sesion-cambiada@1",
+      "detail": {
+        "autenticado": true,
+        "usuario": {
+          "id": "u-demo",
+          "email": "demo@alumno.ucjc.edu",
+          "nombre": "Usuario demo"
+        },
+        "momento": "2026-12-15T21:49:54.497Z"
+      }
+    },
+    {
+      "paso": 1,
+      "tipo": "ucjc:datos:lista-pedidos-cambiada@1",
+      "detail": {
+        "usuarioId": "u-demo",
+        "totalPedidos": 0,
+        "ultimoPedidoId": null,
+        "momento": "2026-12-15T21:49:54.519Z"
+      }
+    },
+    {
+      "paso": 1,
+      "tipo": "ucjc:datos:lista-pedidos-cambiada@2",
+      "detail": {
+        "usuarioId": "u-demo",
+        "totalPedidos": 0,
+        "ultimoPedidoId": null,
+        "momento": "2026-12-15T21:49:54.519Z",
+        "causa": "carga",
+        "revision": 1
+      }
+    },
+    {
+      "paso": 2,
+      "tipo": "ucjc:descubrimiento:moneda-cambiada@1",
+      "detail": {
+        "moneda": "EUR",
+        "momento": "2026-12-15T21:49:55.741Z"
+      }
+    },
+    {
+      "paso": 2,
+      "tipo": "ucjc:descubrimiento:anadir-al-carrito@2",
+      "detail": {
+        "productoId": "prod-101",
+        "nombre": "Camiseta Técnica UCJC",
+        "cantidad": 1,
+        "precio": 19.99,
+        "moneda": "EUR"
+      }
+    },
+    {
+      "paso": 2,
+      "tipo": "ucjc:compra:carrito-cambiado@1",
+      "detail": {
+        "lineas": [
+          {
+            "productoId": "prod-101",
+            "nombre": "Camiseta Técnica UCJC",
+            "precio": 19.99,
+            "cantidad": 1
+          }
+        ],
+        "totalLineas": 1,
+        "momento": "2026-12-15T21:49:55.747Z"
+      }
+    },
+    {
+      "paso": 2,
+      "tipo": "ucjc:compra:carrito-cambiado@2",
+      "detail": {
+        "lineas": [
+          {
+            "productoId": "prod-101",
+            "nombre": "Camiseta Técnica UCJC",
+            "precio": 19.99,
+            "cantidad": 1
+          }
+        ],
+        "totalLineas": 1,
+        "moneda": "EUR",
+        "momento": "2026-12-15T21:49:55.747Z"
+      }
+    },
+    {
+      "paso": 2,
+      "tipo": "ucjc:descubrimiento:anadir-al-carrito@1",
+      "detail": {
+        "productoId": "prod-101",
+        "nombre": "Camiseta Técnica UCJC",
+        "cantidad": 1,
+        "precio": 19.99
+      }
+    },
+    {
+      "paso": 3,
+      "tipo": "ucjc:descubrimiento:moneda-cambiada@1",
+      "detail": {
+        "moneda": "USD",
+        "momento": "2026-12-15T21:49:56.831Z"
+      }
+    },
+    {
+      "paso": 3,
+      "tipo": "ucjc:compra:carrito-cambiado@1",
+      "detail": {
+        "lineas": [
+          {
+            "productoId": "prod-101",
+            "nombre": "Camiseta Técnica UCJC",
+            "precio": 19.99,
+            "cantidad": 1
+          }
+        ],
+        "totalLineas": 1,
+        "momento": "2026-12-15T21:49:56.832Z"
+      }
+    },
+    {
+      "paso": 3,
+      "tipo": "ucjc:compra:carrito-cambiado@2",
+      "detail": {
+        "lineas": [
+          {
+            "productoId": "prod-101",
+            "nombre": "Camiseta Técnica UCJC",
+            "precio": 21.99,
+            "cantidad": 1
+          }
+        ],
+        "totalLineas": 1,
+        "moneda": "USD",
+        "momento": "2026-12-15T21:49:56.832Z"
+      }
+    },
+    {
+      "paso": 3,
+      "tipo": "ucjc:descubrimiento:anadir-al-carrito@2",
+      "detail": {
+        "productoId": "prod-101",
+        "nombre": "Camiseta Técnica UCJC",
+        "cantidad": 1,
+        "precio": 21.99,
+        "moneda": "USD"
+      }
+    },
+    {
+      "paso": 3,
+      "tipo": "ucjc:compra:carrito-cambiado@1",
+      "detail": {
+        "lineas": [
+          {
+            "productoId": "prod-101",
+            "nombre": "Camiseta Técnica UCJC",
+            "precio": 19.99,
+            "cantidad": 2
+          }
+        ],
+        "totalLineas": 2,
+        "momento": "2026-12-15T21:49:56.843Z"
+      }
+    },
+    {
+      "paso": 3,
+      "tipo": "ucjc:compra:carrito-cambiado@2",
+      "detail": {
+        "lineas": [
+          {
+            "productoId": "prod-101",
+            "nombre": "Camiseta Técnica UCJC",
+            "precio": 21.99,
+            "cantidad": 2
+          }
+        ],
+        "totalLineas": 2,
+        "moneda": "USD",
+        "momento": "2026-12-15T21:49:56.843Z"
+      }
+    },
+    {
+      "paso": 3,
+      "tipo": "ucjc:descubrimiento:anadir-al-carrito@1",
+      "detail": {
+        "productoId": "prod-101",
+        "nombre": "Camiseta Técnica UCJC",
+        "cantidad": 1,
+        "precio": 19.99
+      }
+    },
+    {
+      "paso": 3.5,
+      "tipo": "ucjc:descubrimiento:moneda-cambiada@1",
+      "detail": {
+        "moneda": "EUR",
+        "momento": "2026-12-15T21:49:57.783Z"
+      }
+    },
+    {
+      "paso": 3.5,
+      "tipo": "ucjc:compra:carrito-cambiado@1",
+      "detail": {
+        "lineas": [
+          {
+            "productoId": "prod-101",
+            "nombre": "Camiseta Técnica UCJC",
+            "precio": 19.99,
+            "cantidad": 2
+          }
+        ],
+        "totalLineas": 2,
+        "momento": "2026-12-15T21:49:57.785Z"
+      }
+    },
+    {
+      "paso": 3.5,
+      "tipo": "ucjc:compra:carrito-cambiado@2",
+      "detail": {
+        "lineas": [
+          {
+            "productoId": "prod-101",
+            "nombre": "Camiseta Técnica UCJC",
+            "precio": 19.99,
+            "cantidad": 2
+          }
+        ],
+        "totalLineas": 2,
+        "moneda": "EUR",
+        "momento": "2026-12-15T21:49:57.785Z"
+      }
+    },
+    {
+      "paso": 3.5,
+      "tipo": "ucjc:descubrimiento:anadir-al-carrito@2",
+      "detail": {
+        "productoId": "prod-101",
+        "nombre": "Camiseta Técnica UCJC",
+        "cantidad": 1,
+        "precio": 19.99,
+        "moneda": "EUR"
+      }
+    },
+    {
+      "paso": 3.5,
+      "tipo": "ucjc:compra:carrito-cambiado@1",
+      "detail": {
+        "lineas": [
+          {
+            "productoId": "prod-101",
+            "nombre": "Camiseta Técnica UCJC",
+            "precio": 19.99,
+            "cantidad": 3
+          }
+        ],
+        "totalLineas": 3,
+        "momento": "2026-12-15T21:49:57.792Z"
+      }
+    },
+    {
+      "paso": 3.5,
+      "tipo": "ucjc:compra:carrito-cambiado@2",
+      "detail": {
+        "lineas": [
+          {
+            "productoId": "prod-101",
+            "nombre": "Camiseta Técnica UCJC",
+            "precio": 19.99,
+            "cantidad": 3
+          }
+        ],
+        "totalLineas": 3,
+        "moneda": "EUR",
+        "momento": "2026-12-15T21:49:57.792Z"
+      }
+    },
+    {
+      "paso": 3.5,
+      "tipo": "ucjc:descubrimiento:anadir-al-carrito@1",
+      "detail": {
+        "productoId": "prod-101",
+        "nombre": "Camiseta Técnica UCJC",
+        "cantidad": 1,
+        "precio": 19.99
+      }
+    },
+    {
+      "paso": 4,
+      "tipo": "ucjc:compra:checkout-iniciado@1",
+      "detail": {
+        "totalLineas": 3,
+        "totalImporte": 59.97,
+        "moneda": "EUR",
+        "momento": "2026-12-15T21:49:58.866Z"
+      }
+    },
+    {
+      "paso": 4,
+      "tipo": "ucjc:compra:pedido-confirmado@2",
+      "detail": {
+        "pedidoId": "PED-1797371399023",
+        "usuarioId": "u-demo",
+        "creadoEn": "2026-12-15T21:49:59.023Z",
+        "total": 59.97,
+        "lineas": [
+          {
+            "productoId": "prod-101",
+            "nombre": "Camiseta Técnica UCJC",
+            "precio": 19.99,
+            "cantidad": 3
+          }
+        ],
+        "moneda": "EUR"
+      }
+    },
+    {
+      "paso": 4,
+      "tipo": "ucjc:compra:pedido-confirmado@1",
+      "detail": {
+        "pedidoId": "PED-1797371399023",
+        "usuarioId": "u-demo",
+        "creadoEn": "2026-12-15T21:49:59.023Z",
+        "total": 59.97,
+        "lineas": [
+          {
+            "productoId": "prod-101",
+            "nombre": "Camiseta Técnica UCJC",
+            "precio": 19.99,
+            "cantidad": 3
+          }
+        ]
+      }
+    },
+    {
+      "paso": 4,
+      "tipo": "ucjc:compra:carrito-cambiado@1",
+      "detail": {
+        "lineas": [],
+        "totalLineas": 0,
+        "momento": "2026-12-15T21:49:59.024Z"
+      }
+    },
+    {
+      "paso": 4,
+      "tipo": "ucjc:compra:carrito-cambiado@2",
+      "detail": {
+        "lineas": [],
+        "totalLineas": 0,
+        "moneda": "EUR",
+        "momento": "2026-12-15T21:49:59.024Z"
+      }
+    },
+    {
+      "paso": 4,
+      "tipo": "ucjc:datos:lista-pedidos-cambiada@1",
+      "detail": {
+        "usuarioId": "u-demo",
+        "totalPedidos": 1,
+        "ultimoPedidoId": "PED-1797371399023",
+        "momento": "2026-12-15T21:49:59.054Z"
+      }
+    },
+    {
+      "paso": 4,
+      "tipo": "ucjc:datos:lista-pedidos-cambiada@2",
+      "detail": {
+        "usuarioId": "u-demo",
+        "totalPedidos": 1,
+        "ultimoPedidoId": "PED-1797371399023",
+        "momento": "2026-12-15T21:49:59.054Z",
+        "causa": "pedido",
+        "revision": 2
+      }
+    },
+    {
+      "paso": 6,
+      "tipo": "ucjc:identidad:sesion-cambiada@1",
+      "detail": {
+        "autenticado": false,
+        "usuario": null,
+        "momento": "2026-12-15T21:50:00.651Z"
+      }
+    },
+    {
+      "paso": 6,
+      "tipo": "ucjc:datos:lista-pedidos-cambiada@1",
+      "detail": {
+        "usuarioId": null,
+        "totalPedidos": 0,
+        "ultimoPedidoId": null,
+        "momento": "2026-12-15T21:50:00.664Z"
+      }
+    },
+    {
+      "paso": 6,
+      "tipo": "ucjc:datos:lista-pedidos-cambiada@2",
+      "detail": {
+        "usuarioId": null,
+        "totalPedidos": 0,
+        "ultimoPedidoId": null,
+        "momento": "2026-12-15T21:50:00.664Z",
+        "causa": "logout",
+        "revision": 2
+      }
+    },
+    {
+      "paso": 7,
+      "tipo": "ucjc:identidad:sesion-cambiada@1",
+      "detail": {
+        "autenticado": true,
+        "usuario": {
+          "id": "u-demo",
+          "email": "demo@alumno.ucjc.edu",
+          "nombre": "Usuario demo"
+        },
+        "momento": "2026-12-15T21:50:01.500Z"
+      }
+    },
+    {
+      "paso": 7,
+      "tipo": "ucjc:datos:lista-pedidos-cambiada@1",
+      "detail": {
+        "usuarioId": "u-demo",
+        "totalPedidos": 1,
+        "ultimoPedidoId": "PED-1797371399023",
+        "momento": "2026-12-15T21:50:01.516Z"
+      }
+    },
+    {
+      "paso": 7,
+      "tipo": "ucjc:datos:lista-pedidos-cambiada@2",
+      "detail": {
+        "usuarioId": "u-demo",
+        "totalPedidos": 1,
+        "ultimoPedidoId": "PED-1797371399023",
+        "momento": "2026-12-15T21:50:01.516Z",
+        "causa": "login",
+        "revision": 3
+      }
+    },
+    {
+      "paso": 8,
+      "tipo": "ucjc:descubrimiento:seleccion-cambiada@1",
+      "detail": {
+        "productoId": "prod-101",
+        "nombre": "Camiseta Técnica UCJC",
+        "precio": 21.99,
+        "momento": "2026-12-15T21:50:02.731Z"
+      }
+    },
+    {
+      "paso": 8,
+      "tipo": "ucjc:identidad:preferencias-cambiadas@1",
+      "detail": {
+        "idioma": "en",
+        "densidad": "comoda",
+        "momento": "2026-12-15T21:50:02.752Z"
+      }
+    }
+  ]
+}
