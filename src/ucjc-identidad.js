@@ -7,7 +7,7 @@
 //   Al cambiar de vista marca la dirección de la transición (data-anim): «adelante», «atras», «sesion» o «inicio».
 // Qué no hace: no valida (validador.js), no escribe HTML de vistas (vistas.js), no decide ARIA (accesibilidad.js),
 //   no mueve el foco por su cuenta (foco.js) y no construye el detail del evento (eventos.js).
-// Escucha carrito-cambiado@1, checkout-iniciado@1, lista-pedidos-cambiada@1 y seleccion-cambiada@1 (entrantes.js) y los quita al desmontarse.
+// Escucha carrito-cambiado@1 y @2, checkout-iniciado@1, lista-pedidos-cambiada@1 y @2, y seleccion-cambiada@1 (entrantes.js) y los quita al desmontarse.
 // Qué toca: solo su Shadow DOM, el atributo data-densidad de su propio elemento y, a través de eventos.js, los eventos
 //   sesion-cambiada@1 y preferencias-cambiadas@1 en window. Las preferencias se guardan con preferencias.js.
 
@@ -23,7 +23,8 @@ import { anunciar } from './accesibilidad.js';
 import { enfocarCampo, enfocarTitulo, enfocarSelector } from './foco.js';
 import { emitirSesion, emitirPreferencias } from './eventos.js';
 import {
-  EVT_CARRITO, EVT_CHECKOUT, EVT_PEDIDOS, EVT_SELECCION, carritoValido, checkoutValido, pedidosValido, seleccionValida,
+  EVT_CARRITO, EVT_CHECKOUT, EVT_PEDIDOS, EVT_SELECCION, EVT_CARRITO_2, EVT_PEDIDOS_2,
+  carritoValido, checkoutValido, pedidosValido, seleccionValida, carrito2Valido, pedidos2Valido,
 } from './entrantes.js';
 import { leerPreferencias, guardarPreferencias, normalizar, IDIOMAS, DENSIDADES } from './preferencias.js';
 
@@ -42,6 +43,7 @@ class UcjcIdentidad extends HTMLElement {
   #carrito = { totalLineas: 0 }; // último carrito-cambiado@1 recibido (solo el total)
   #pago = null; // último checkout-iniciado@1 recibido ({ totalLineas, totalImporte, moneda }); null si no hay pago en curso
   #pedidos = null; // último lista-pedidos-cambiada@1 recibido ({ usuarioId, totalPedidos }); solo se muestra si es de quien tiene la sesión
+  #revisiones = new Map(); // lista-pedidos-cambiada@2: última `revision` vista por serie (un usuarioId, o la serie aparte del logout)
   #visto = null; // último producto abierto en una ficha ({ productoId, nombre }); cerrar la ficha no lo borra
   #quitar = []; // funciones que dejan de escuchar (se llaman al desmontar la pieza)
 
@@ -88,12 +90,18 @@ class UcjcIdentidad extends HTMLElement {
       poner(EVT_CHECKOUT, (e) => this.#alCheckout(e.detail)),
       poner(EVT_PEDIDOS, (e) => this.#alPedidos(e.detail)),
       poner(EVT_SELECCION, (e) => this.#alSeleccion(e.detail)),
+      poner(EVT_CARRITO_2, (e) => this.#aplicarCarrito(carrito2Valido(e.detail))),
+      poner(EVT_PEDIDOS_2, (e) => this.#alPedidos2(e.detail)),
     ];
   }
 
   // carrito-cambiado@1: sin sesión avisa en el login; con sesión pone una fila en el perfil.
   #alCarrito(detail) {
-    const carrito = carritoValido(detail);
+    this.#aplicarCarrito(carritoValido(detail));
+  }
+
+  // Lo comparten el @1 y el @2 (mismo efecto visible; el @2 solo añade `moneda`). `carrito` es null si venía mal formado.
+  #aplicarCarrito(carrito) {
     if (!carrito) return;
     this.#carrito = carrito;
     if (carrito.totalLineas === 0) this.#pago = null; // carrito vacío (p. ej. tras confirmar): ya no hay pago en curso
@@ -118,9 +126,23 @@ class UcjcIdentidad extends HTMLElement {
 
   // lista-pedidos-cambiada@1: «N pedidos» en el perfil, solo si la lista es de la persona que tiene la sesión.
   #alPedidos(detail) {
-    const pedidos = pedidosValido(detail);
+    this.#aplicarPedidos(pedidosValido(detail));
+  }
+
+  // lista-pedidos-cambiada@2: igual que el @1, pero una `revision` menor o igual que la última vista de esa serie es un eco
+  // viejo y se ignora (regla 5 del contrato). La serie del logout (usuarioId null) cuenta aparte de la de cada usuario.
+  #alPedidos2(detail) {
+    const pedidos = pedidos2Valido(detail);
     if (!pedidos) return;
-    this.#pedidos = pedidos;
+    const serie = pedidos.usuarioId === null ? '' : `u:${pedidos.usuarioId}`;
+    if (pedidos.revision <= (this.#revisiones.get(serie) ?? 0)) return;
+    this.#revisiones.set(serie, pedidos.revision);
+    this.#aplicarPedidos(pedidos);
+  }
+
+  #aplicarPedidos(pedidos) {
+    if (!pedidos) return;
+    this.#pedidos = { usuarioId: pedidos.usuarioId, totalPedidos: pedidos.totalPedidos };
     this.#refrescarContexto();
   }
 
